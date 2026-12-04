@@ -56,11 +56,15 @@ class BibReader:
 
     def value(self):
         pieces, unknown = [], set()
+        self.literal_span = None
         while True:
             self.skip()
+            start = self.at
             first = self.text[self.at:self.at+1]
             if first in ("{", '"'):
                 pieces.append(self.group(first))
+                if len(pieces) == 1:
+                    self.literal_span = (start, self.at)
             else:
                 match = WORD.match(self.text, self.at)
                 if not match:
@@ -69,6 +73,8 @@ class BibReader:
                 self.at = match.end()
                 if token.isdecimal():
                     pieces.append(token)
+                    if len(pieces) == 1:
+                        self.literal_span = (start, self.at)
                 elif token.casefold() in self.macros:
                     pieces.append(self.macros[token.casefold()])
                 else:
@@ -76,6 +82,7 @@ class BibReader:
                     pieces.append(token)
             if not self.take("#"):
                 return "".join(pieces), sorted(unknown)
+            self.literal_span = None
 
     def assignment(self):
         self.skip()
@@ -86,7 +93,7 @@ class BibReader:
         val, unknown = self.value()
         return match[1].casefold(), val, unknown
 
-    def read(self, strict=False):
+    def read(self, strict=False, spans=False):
         rows = []
         while (match := HEADER.search(self.text, self.at)):
             if strict and self.text[self.at:match.start()].strip():
@@ -122,16 +129,19 @@ class BibReader:
                 raise self.error("missing citation key")
             key = key_m[0]
             self.at = key_m.end()
-            fields, duplicates, unexpanded = {}, [], {}
+            fields, duplicates, unexpanded, value_spans = {}, [], {}, {}
+            insert_at = None
             if not self.take(end):
                 if not self.take(","):
                     raise self.error("expected ',' after citation key")
+                insert_at = self.at
                 while not self.take(end):
                     name, val, unresolved = self.assignment()
                     if name in fields:
                         duplicates.append(name)
                     else:
                         fields[name] = val.strip()
+                        value_spans[name] = self.literal_span
                         if unresolved:
                             unexpanded[name] = unresolved
                     if not self.take(","):
@@ -140,6 +150,8 @@ class BibReader:
                         break
             rows.append(dict(key=key, line=line, kind=kind, fields=fields,
                              duplicate_fields=duplicates, unresolved_fields=unexpanded))
+            if spans:
+                rows[-1].update(value_spans=value_spans,insert_at=insert_at)
         if strict and self.text[self.at:].strip():
             raise self.error("unexpected text after BibTeX entry")
         return rows

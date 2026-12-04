@@ -10,6 +10,7 @@ import re
 import sqlite3
 import sys
 
+from bib_repair import read_preview
 from evidence_ledger import TTL_DAYS, queue_item, record, reconcile, saved, summary
 from project_input import load_project
 
@@ -115,7 +116,7 @@ def as_patch(path, html):
 
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action",choices=("plan","record","report","improve"))
+    p.add_argument("action",choices=("plan","record","report","improve","repair-preview"))
     x = p.add_mutually_exclusive_group()
     x.add_argument("--project",type=Path,help="main .tex or project directory (default: cwd)")
     x.add_argument("--bib",type=Path,help="explicit bibliography without project discovery")
@@ -132,6 +133,7 @@ def parse_args():
     p.add_argument("--patch",help="report as an apply_patch Add File payload (path must not exist)")
     p.add_argument("--kind",choices=("text","bibtex","latex"),default="text",help="improve output")
     p.add_argument("--allow-partial",action="store_true",help="allow marked, nonreplacement partial output")
+    p.add_argument("--against",type=Path,help="repair-preview: compare with saved preview JSON; never writes source")
     a = p.parse_args()
     if a.ledger.suffix.lower()!=".sqlite" or a.ttl<1 or not 0<=a.sample<=10:
         p.error("ledger must be .sqlite; ttl >= 1; sample 0..10")
@@ -141,6 +143,8 @@ def parse_args():
         p.error("--fresh applies to plan or report")
     if a.allow_partial and a.action!="improve":
         p.error("--allow-partial applies only to improve")
+    if a.against and a.action!="repair-preview":
+        p.error("--against applies only to repair-preview")
     return a
 
 
@@ -157,11 +161,12 @@ def main():
             with closing(sqlite3.connect(args.ledger)) as conn:
                 print(compact_json({"saved":record(conn,project,payload,today,args.ttl),"ledger":str(args.ledger)}))
             return 0
-        # No database is created by a plan, report or improve call.
+        # All actions except record open the ledger read-only, if present.
         cx = (closing(sqlite3.connect(args.ledger.resolve().as_uri()+"?mode=ro",uri=True))
               if args.ledger.is_file() else nullcontext())
         with cx as conn:
-            todo = reconcile(project,saved(conn,project),today,args.ttl,args.fresh)
+            prior = saved(conn,project)
+            todo = reconcile(project,prior,today,args.ttl,args.fresh)
         if args.action=="plan":
             output = {"main_or_bib":str(project["source"]),"bib":project["biblio"],"bbl_snapshot":project["bbl"],
                       "style":project["style"],"style_key":project["style_key"],"scope":project["scope"],
@@ -171,11 +176,17 @@ def main():
                 output["queue"] = [queue_item(r,why) for r,_,why in todo if why!="沿用既有证据"]
             if args.key:
                 output["entries"] = [{**queue_item(r,why),"fingerprint":r["fingerprint"],"input":r["input"],
+                                      "bib_sha256":r.get("bib_sha256"),
                                       "blockers":r["blockers"],"evidence":d} for r,d,why in todo]
             print(compact_json(output))
         elif args.action=="report":
             rendered = render_html(render_json(project,todo,today))
             print(as_patch(args.patch,rendered) if args.patch else rendered,end="\n" if args.patch else "")
+        elif args.action=="repair-preview":
+            preview = read_preview(todo,prior,project["all_bib_rows"])
+            if args.against and json.loads(args.against.read_text(encoding="utf-8-sig"))!=preview:
+                raise ValueError("旧预览与当前书目或核验结果不一致；停止使用旧补丁。")
+            print(compact_json(preview))
         else:
             code,body,status = improve_delivery(todo,args.kind,args.allow_partial)
             if status:

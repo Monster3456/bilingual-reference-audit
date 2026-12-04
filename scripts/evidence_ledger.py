@@ -6,6 +6,7 @@ import json
 import sqlite3
 from urllib.parse import urlsplit
 
+from bib_repair import valid_fixes
 from citation_binding import SCHEMA, arxiv_url, bound_outputs, input_conflicts, registry_matches, validate_canonical
 from lookup_doi import doi_key, parse_doi
 
@@ -145,6 +146,8 @@ def record(connection, project, payload, today, ttl=TTL_DAYS):
         if not nonblank(key) or key not in targets or key in validated:
             raise ValueError(f"条目未选中、键重复或无效：{key}")
         if delta.get("mode")=="style":
+            if "fix_fields" in delta:
+                raise ValueError(f"{key}: 样式复查不能批准事实更正")
             old = previous.get(key)
             if (not old or old["facts"] not in STABLE or
                 old.get("binding_schema")!=SCHEMA or not old.get("verified_record") or
@@ -159,7 +162,11 @@ def record(connection, project, payload, today, ttl=TTL_DAYS):
                      "outputs":delta.get("outputs",{}),
                      "generate":delta.get("generate",[]),
                      "checks":[c for c in old["checks"] if c["group"]!="样式"]+edits}
-        validated[key] = validate_row(delta,targets[key],project["style_key"],project["style_known"],today,project["style"])
+            if delta.get("bib_sha256")!=targets[key].get("bib_sha256"):
+                delta.pop("fix_fields",None)
+        checked = validate_row(delta,targets[key],project["style_key"],project["style_known"],today,project["style"])
+        validated[key] = checked | valid_fixes(checked | {k:delta[k] for k in ("fix_fields","bib_sha256") if k in delta},
+                                              targets[key])
     # Validate the whole batch before adopting any verdict.
     with connection:
         connection.execute("""CREATE TABLE IF NOT EXISTS reference_evidence_v1 (

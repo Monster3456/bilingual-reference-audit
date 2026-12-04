@@ -40,6 +40,16 @@ class AuditFlow(unittest.TestCase):
         self.used = self.project["rows"][0]
 
     def change_read(self, filename, old, new, **params):
+        if filename.endswith(".bib"):
+            read_bytes = Path.read_bytes
+            def read_bib(path):
+                raw = read_bytes(path)
+                if path.name==filename:
+                    self.assertIn(old.encode(),raw)
+                    return raw.replace(old.encode(),new.encode(),1)
+                return raw
+            with patch.object(Path, "read_bytes", read_bib):
+                return load_project(FIXTURE,**params)
         original = project_input.read
         def read_test(path):
             text = original(path)

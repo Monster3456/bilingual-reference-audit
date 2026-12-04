@@ -190,7 +190,11 @@ def load_project(project=None, bib=None, bbl=None, scope="all", requested=(), st
         cite = set()
         if scope == "cited":
             raise ValueError("--scope cited 需要用 --project 指定 LaTeX 主稿")
-    rows = [{**r, "file":p} for p in bindings for r in BibReader(read(p)).read()]
+    rows = []
+    for p in bindings:
+        raw = p.read_bytes()
+        sha = hashlib.sha256(raw).hexdigest()
+        rows.extend({**r,"file":p,"bib_sha256":sha} for r in BibReader(raw.decode("utf-8-sig")).read())
     if not rows:
         raise ValueError("未解析到任何书目条目")
     if scope == "cited":
@@ -227,4 +231,4 @@ def load_project(project=None, bib=None, bbl=None, scope="all", requested=(), st
             "style_key":digest({"explicit":style,"detected":detected,"files":style_parts,"config":style_config}),
             "biblio":[relative(p,base) for p in bindings], "scope":scope,
             "total_bib":sum(bool(r["kind"]) for r in rows), "bbl":str(bbl) if bbl else None,
-            "warnings":warnings, "rows":filtered}
+            "warnings":warnings, "rows":filtered, "all_bib_rows":[r for r in rows if r["kind"]]}
