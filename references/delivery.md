@@ -10,7 +10,7 @@
 
 默认只报 **格式、文献／DOI、书目字段**。通过项保留简短状态和可展开的来源；异常项每个字段写一行「原值 → 已证实的正确值」，待证项只写缺项及下一步。已核实正确的字段不逐项复述。不给正文论断、模型或实验评价，除非用户明确要求；「未找到」不写成「虚构」，注册匹配也不写成「通过」。
 
-项目批量或复查，按[增量核查](incremental.md)用台账生成 `report --patch`。粘贴条目或手写书目／PDF 未能入账时，用[自包含 HTML 模板](../assets/audit-report.html)，保留实际编号和逐条来源。正式结果设 `example: false`；手填报告不得置 `binding_verified` / `output_checked` 来放行或启用复制。只交一份 HTML，不另附 Excel、Markdown 或替换稿；对话只报关键差异与链接。
+`.bib` 批量或复查用[增量核查](incremental.md)；带编号的文本 PDF 和手写 LaTeX 用[文稿书目提取](manuscript-input.md)。粘贴文本或无法静态提取时，可用[自包含 HTML 模板](../assets/audit-report.html)，保留实际编号和逐条来源；无法确认总数时令 `expected: null` 并写 `coverage_warning`。正式结果设 `example: false`；手填报告不得置 `binding_verified` / `output_checked` 来放行或启用复制。只交一份 HTML，不另附 Excel、Markdown 或替换稿；对话只报关键差异与链接。
 
 ### 填写 `audit-data`
 

@@ -144,7 +144,8 @@ def input_conflicts(row, canonical):
         return f.get(k) or f.get(aliases.get(k,""))
     f=canonical["fields"]; diff=[]
     # A paper locator may be absent in the input, but a claimed stable version cannot contradict it.
-    if row["kind"]!=canonical["type"]:
+    # Free-text manuscript extraction has no parsed entry type; the reviewer checks it.
+    if row["kind"] is not None and row["kind"]!=canonical["type"]:
         diff.append("条目类型")
     for k,v in row["fields"].items():
         other=pair(k)

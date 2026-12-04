@@ -113,8 +113,9 @@ a{color:var(--brand);text-underline-offset:.14em}a:focus,input:focus,select:focu
   let data;
   try {
     data = JSON.parse($("audit-data").textContent);
-    if (typeof data.example !== "boolean" || !Number.isInteger(data.expected) || data.expected < 1 ||
-        !Array.isArray(data.rows) || data.rows.length > data.expected || !Array.isArray(data.limits) ||
+    const unknown = data.expected === null && nonblank(data.coverage_warning);
+    if (typeof data.example !== "boolean" || (!unknown && (!Number.isInteger(data.expected) || data.expected < 1)) ||
+        !Array.isArray(data.rows) || (!unknown && data.rows.length > data.expected) || !Array.isArray(data.limits) ||
         data.rows.some(r => !r || !nonblank(r.id) || !facts.has(r.facts) || !styles.has(r.style) ||
                        !Array.isArray(r.checks) || r.checks.some(c => !c || typeof c !== "object") ||
                        !Array.isArray(r.sources) || r.sources.some(s => !s || typeof s !== "object")) ||
@@ -131,13 +132,15 @@ a{color:var(--brand);text-underline-offset:.14em}a:focus,input:focus,select:focu
   $("standard").textContent = data.standard || "目标样式未指定";
   const notices = [];
   if (data.example) notices.push("演示模板：这不是用户文稿的核查结果。");
-  const missing = data.expected - data.rows.length;
+  if (nonblank(data.coverage_warning)) notices.push(`提取待确认：${data.coverage_warning}`);
+  const missing = data.expected === null ? 0 : data.expected - data.rows.length;
   if (missing > 0) notices.push(`仍有 ${missing} 条未列入结果，不得视为通过。`);
-  if (notices.length) { $("notice").hidden = false; $("notice").textContent = notices.join(" "); }
+  $("notice").hidden = !notices.length;
+  $("notice").textContent = notices.join(" ");
   for (const scope of data.limits) $("limits").append(el("li",scope));
   const rank = r => Number.isInteger(r.priority) && r.priority >= 0 && r.priority <= 4 ? r.priority : 4;
   const list = data.rows.map(row => ({row,status:finalState(row,data.example)})).sort((a,b)=>rank(a.row)-rank(b.row));
-  for (const [name,count] of [["已列入",`${list.length} / ${data.expected}`],
+  for (const [name,count] of [["已列入",`${list.length} / ${data.expected ?? "待确认"}`],
     ...["可用","须更正","待确认"].map(s => [s,list.filter(x => x.status === s).length])]) {
     const metric = el("div",null,"metric");
     metric.append(el("b",count),el("span",name));
@@ -181,7 +184,7 @@ a{color:var(--brand);text-underline-offset:.14em}a:focus,input:focus,select:focu
     if (!current.length) $("results").append(el("p","没有符合当前条件的条目。","muted"));
     for (const {row:r,status} of current) {
       const a = el("article");
-      const label = r.number ? `[${r.number}] ` : "";
+      const label = r.number ? `[${r.number}] ` : nonblank(r.key) ? `${r.key} · ` : "";
       a.append(el("h2",label + (r.entry || r.id)),
         el("span",status,"tag"+(status==="可用"?"":" warn")),
         el("span",verdicts(r),"sub"));
@@ -204,6 +207,12 @@ a{color:var(--brand);text-underline-offset:.14em}a:focus,input:focus,select:focu
                          `变化字段：${r.changed_fields.join("、")}` : "",
                        r.checked_on ? `核验于 ${r.checked_on}` : ""].filter(Boolean);
       refs.append(el("p",context.join(" ｜ "),"sub"),ul);
+      if (nonblank(r.input_text)) {
+        const original = el("details"), raw = el("p",r.input_text,"sub");
+        raw.style.whiteSpace = "pre-wrap";
+        original.append(el("summary","输入原文"),raw);
+        refs.append(original);
+      }
       if (!r.sources.length) ul.append(el("li","未取得可追溯来源"));
       for (const s of r.sources) {
         const l = el("li"), href = safeLink(s.url);
