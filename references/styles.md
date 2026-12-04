@@ -1,0 +1,26 @@
+# 参考文献格式路由
+
+## 先锁定适用的规则
+
+记录 `目标（刊／会／学校、学院与阶段）｜依据和日期／版次｜正文引用方式｜文末排序｜输出介质`。目标在规定适用范围内的 Author Guidelines／学校当届规范、官方模板与示例优先；它们明确引用的标准是补充。用户指定的比较或内部草稿样式可以照做，但若与目标要求冲突，不称作投稿／送审合规。项目 `.bst`、`.bbx`、CSL 和现有文献是实际渲染依据，不自动证明合规。模板与明确规范打架时指出具体冲突，不静默切换。
+
+| 目标 | 权威入口与优先核对项 |
+|---|---|
+| IEEE 稿件 | [IEEE Reference Guide](https://journals.ieeeauthorcenter.ieee.org/wp-content/uploads/sites/7/IEEE_Reference_Guide.pdf)＋会议／期刊作者指南；也可参考 [IEEE 的网页范例](https://procomm.ieee.org/transactions-of-professional-communication/for-prospective-authors/guidelines-to-follow/guidelines-for-preparing-references/)。核对方括号编号、首引顺序、姓名首字母、期刊缩写、会议题名、`Art. no.` 与 `pp.` 的区别、DOI 位置。具体作者截断和题名大小写看适用范例。IEEE 不是所有英文投稿的默认样式。 |
+| APA | [APA Style 官方示例](https://apastyle.apa.org/style-grammar-guidelines/references/examples)；APA 7 按作者—年份与文末排序规则核对正文和表尾，逐文献类型决定题名大小写、斜体、DOI URL 和日期。题名转写／英译看来源语种和适用指导，不能沿用 GB/T 类型码。 |
+| ACM | [ACM 参考文献格式入口](https://www.acm.org/publications/authors/reference-formatting)＋目标会议／期刊的 `acmart` 配置；入口访问受限时可查 [ACM 的 LaTeX 指南](https://authors.acm.org/binaries/content/assets/publications/taps/latex-best_practices-06-may-2020.pdf)。不能把 ACM 的数字制默认写成 IEEE；确认目标是否要求作者—年份制和全名。 |
+| Chicago、MLA、医学期刊及其他 | [Chicago 官方指南](https://www.chicagomanualofstyle.org/tools_citationguide.html)先区分注释—书目与作者—日期；[MLA Style Center](https://style.mla.org/works-cited/works-cited-a-quick-guide/)核对作品及其载体；医学期刊依目标说明查 [NLM Citing Medicine](https://www.ncbi.nlm.nih.gov/books/NBK7256/) 或其自定义变体。未列样式从发布方指南逐类型获取规则；如没有权威范例，标注待确认，不自行拼接。 |
+| 中国高校毕业设计／学位论文 | 查学校、学院／校区与当届的正式指南；分开本科毕业设计和研究生学位论文。核对指定国标版次、顺序编码／著者—出版年制、单双语著录要求、中文与外文是否分组、上标与括号、全半角及各类型的示例，不能照抄其他学校的样式。 |
+
+## GB/T 7714 与校级覆盖
+
+- 区分 [GB/T 7714—2025](https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=C6CE52E55AC09B9C79A20AEA77CEDD14)、[GB/T 7714—2015](https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=7FA63E9BBA56E60471AEDAEBDE44B14C)、校规适用版及项目实际模板版。只有“现行国标”、新交付届别或版次冲突时才查当天的官方状态与对应条文；学校明确采用旧版时记录该口径，不把旧版说成现行国标，不凭模板生成结果宣布符合新版。
+- `[J]`、`[M]`、`[S]` 等文献类型标识及载体标识、作者省略、未知字段用法，按指定版本条款和学校范例落地。特别核对会议录与析出文章、在线优先与正式刊期、在线载体、文章号、标准编号的位置；不能把旧模板输出直接当新版规则。
+- 已锁 2025 版时，标准、专利、数据集、预印本分别对照 8.9、8.10、8.14、8.15；各自的责任者、版本及标识不同。需要实物参照再按[真实范例索引](examples.md)取对应小节。
+- 哈工大研究生查[研究生院发布通知](https://hitgs.hit.edu.cn/2025/0331/c17546a365618/page.htm)及对应类型、届别附件，并查更新／院系说明；本科另查教务与学院当届指南，[历年本科撰写规范](https://civil.hit.edu.cn/2018/0417/c8473a204530/page.htm)仅作检索起点。若任务确实是此仓库的 `RSMA-papers/thesis/`，先读其 `README.md`、实际生效的 `thesis.tex` 与 `.bst`；不要因国标换版擅自替换项目样式。
+
+## 中英文混排
+
+- 元数据层保留原文题名、完整署名、顺序、复姓、连字符、词缀、重音和团体名。正文及参考文献表的作者简称由目标规则生成。`等`／`et al.`、姓和名顺序、缩写、大小写、标点及是否分组都不按文稿语言一刀切。
+- 中文原文保留汉字。英文稿需要罗马化或译名时，优先采用同一文献的官方英文元数据或原作者署名；样式明确允许自拟题名译文时，须征得同意并标记为译文，不冒充正式英文题名。已刊双语同篇通常是一条书目记录，按目标规则择一或双语展示；不要添加虚假的第二篇。
+- TeX 不兼容时优先用等价转义保持字形。项目如明确要求只在渲染层 ASCII 化，先证实问题、保留正式署名的核验记录，并在交付时区分兼容写法与原名。

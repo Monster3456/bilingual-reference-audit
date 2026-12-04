@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>参考文献核查</title>
+<style>
+:root{color-scheme:light;--ink:#182a32;--muted:#52656d;--line:#cfdcde;--brand:#0d5355;--warn:#81420b}
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:var(--ink);font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1250px;margin:auto;padding:36px 22px 55px}header{border-top:5px solid var(--brand);padding:18px 0 10px}
+h1{font-size:clamp(27px,5vw,40px);margin:.15em 0 .2em}h2{font-size:19px;margin:0 0 7px}
+p{margin:.4em 0}.kicker{font-weight:700;color:var(--brand);letter-spacing:.12em}.muted{color:var(--muted)}
+.alert{color:var(--warn);background:#fff2df;border-left:3px solid #99531e;padding:8px 13px;margin:.7rem 0}
+.stats,.toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:14px 0}
+.metric,article{background:#fff;border:1px solid var(--line)}.metric{padding:8px 15px;min-width:100px}.metric b{display:block;font-size:23px}
+input,select,button,textarea{font:inherit;padding:5px 8px;color:var(--ink);background:#fff;border:1px solid #82999b}
+button{cursor:pointer}textarea{display:block;width:100%;min-height:4.5rem;margin:.4rem 0;font:14px/1.5 ui-monospace,monospace}
+input{min-width:220px}article{margin:10px 0;padding:14px 15px;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:12px;padding:2px 7px;background:#e1eeec;color:#0b5654;margin-right:6px}
+.tag.warn{background:#fcf0df;color:var(--warn)}.sub{font-size:13px;color:var(--muted)}
+details{margin:.45rem 0}summary{cursor:pointer}ul{padding-left:23px}.checks{margin:.4rem 0;font-size:14px}
+a{color:var(--brand);text-underline-offset:.14em}a:focus,input:focus,select:focus,button:focus,textarea:focus{outline:2px solid #187579;outline-offset:2px}
+@media print{body{background:white}.toolbar{display:none}main{padding:0}.stats{gap:5px}article{break-inside:avoid}}
+</style>
+<main>
+<header>
+<p class="kicker">书目核查 · 只读</p>
+<h1 id="title">参考文献核查</h1>
+<p id="scope" class="muted"></p>
+<p id="standard" class="muted"></p>
+</header>
+<div id="notice" hidden class="alert" role="status"></div>
+<div id="stats" class="stats" aria-label="核查统计"></div>
+<details id="boundary"><summary>核验边界</summary><ul id="limits"></ul></details>
+<div class="toolbar">
+<label for="query">检索</label><input id="query" type="search" placeholder="编号、键、题名、DOI 或差异">
+<label for="filter">状态</label><select id="filter">
+<option value="">全部</option><option value="可用">可用</option>
+<option value="须更正">须更正</option><option value="待确认">待确认</option>
+</select><span id="result-count" class="muted" aria-live="polite"></span>
+</div>
+<section id="results" aria-label="逐条判断"></section>
+<noscript><p class="alert">需要启用本地 JavaScript 以展开报表；不会加载任何外部脚本。</p></noscript>
+
+<script type="application/json" id="audit-data">
+{
+  "example": true,
+  "title": "参考文献核查演示",
+  "scope": "3 条教学输入；用于演示报表结构，不是用户文稿的核查结果",
+  "standard": "样例采用 GB/T 7714—2025；具体项目以学校、期刊或任务所选版本为准",
+  "date": "2026-12-04",
+  "expected": 3,
+  "limits": ["真实公开资料，输入字段作教学演示。未检查全文引证关系，不改任何论文源文件。"],
+  "rows": [
+    {
+      "id": "radar-print", "number": "1",
+      "entry": "雷达对海探测试验与目标特性数据获取——海上目标多源观测数据集",
+      "facts": "已核验·DOI", "style": "符合",
+      "identity": "印刷期刊版 · 10.12000/JR25001", "priority": 4,
+      "checks": [],
+      "sources": [
+        {"kind": "正式来源", "label": "《雷达学报（中英文）》正式文章页", "url": "https://radars.ac.cn/article/doi/10.12000/JR25001", "where": "原署名、官方引用、14(3):754–780"},
+        {"kind": "注册记录", "label": "DOI Foundation 路由", "url": "https://doi.org/doiRA/10.12000/JR25001", "where": "ISTIC；注册机构路由本身不证明作者"}
+      ]
+    },
+    {
+      "id": "achiam-demo", "number": "2", "entry": "Constrained Policy Optimization（演示输入漏页码）",
+      "facts": "须更正", "style": "未审", "identity": "ICML 2017 会议论文集版；未查得该版 DOI", "priority": 1,
+      "checks": [
+        {"field": "定位", "input": "缺页码", "evidence": "PMLR 70:22–31", "action": "补会议录页码；不借用预印本 DOI。"}
+      ],
+      "output_checked": true, "outputs": {
+        "bibtex": "@inproceedings{achiam-demo,\n  author = {Achiam, Joshua and Held, David and Tamar, Aviv and Abbeel, Pieter},\n  title = {Constrained Policy Optimization},\n  booktitle = {Proceedings of the 34th International Conference on Machine Learning},\n  publisher = {PMLR},\n  year = {2017},\n  pages = {22--31}\n}"
+      },
+      "sources": [
+        {"kind": "正式来源", "label": "PMLR 正式论文集", "url": "https://proceedings.mlr.press/v70/achiam17a.html", "where": "Cite this Paper／PMLR 70"}
+      ]
+    },
+    {
+      "id": "xu-version-demo", "number": "3", "entry": "A Lyapunov Drift-Plus-Penalty Method Tailored for Reinforcement Learning with Queue Stability",
+      "facts": "需选版", "style": "未定", "identity": "arXiv:2506.04291 · v1/v2 未选", "priority": 0,
+      "checks": [
+        {"field": "版本", "input": "2025 年 + 无版本号链接", "evidence": "v1: 2025-06-04；v2: 2026-08-13", "action": "按正文实际使用的版本固定 URL、版本号和日期。"}
+      ],
+      "sources": [
+        {"kind": "正式来源", "label": "arXiv 存档记录", "url": "https://arxiv.org/abs/2506.04291", "where": "Submission history"}
+      ]
+    }
+  ]
+}
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const el = (tag, text, cls) => {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  };
+  const facts = new Set(["已核验·DOI","已核验·非DOI","须更正","需选版","待证","冲突"]);
+  const styles = new Set(["符合","须改","未定","未审"]);
+  const safeLink = value => {
+    try { const u = new URL(value); return ["http:","https:"].includes(u.protocol) ? u.href : ""; }
+    catch { return ""; }
+  };
+  const nonblank = s => typeof s === "string" && s.trim() !== "";
+  const hasFormal = row => row.sources.some(s => s.kind === "正式来源" && nonblank(s.label) &&
+                          nonblank(s.where) && (!s.url || safeLink(s.url)));
+  const finalState = (row,demo) => (
+    row.facts.startsWith("已核验") && row.style === "符合" &&
+    hasFormal(row) && (row.binding_verified === true || demo)
+  ) ? "可用" : row.facts === "须更正" || row.style === "须改" ? "须更正" : "待确认";
+  let data;
+  try {
+    data = JSON.parse($("audit-data").textContent);
+    if (typeof data.example !== "boolean" || !Number.isInteger(data.expected) || data.expected < 1 ||
+        !Array.isArray(data.rows) || data.rows.length > data.expected || !Array.isArray(data.limits) ||
+        data.rows.some(r => !r || !nonblank(r.id) || !facts.has(r.facts) || !styles.has(r.style) ||
+                       !Array.isArray(r.checks) || r.checks.some(c => !c || typeof c !== "object") ||
+                       !Array.isArray(r.sources) || r.sources.some(s => !s || typeof s !== "object")) ||
+        new Set(data.rows.map(r => r.id)).size !== data.rows.length) {
+      throw new Error("核查数据字段、标记或覆盖数不一致");
+    }
+  } catch (error) {
+    $("notice").hidden = false;
+    $("notice").textContent = "无法显示核查结果：" + error.message;
+    return;
+  }
+  $("title").textContent = data.title || "参考文献核查";
+  $("scope").textContent = (data.scope || "") + (data.date ? " ｜ " + data.date : "");
+  $("standard").textContent = data.standard || "目标样式未指定";
+  const notices = [];
+  if (data.example) notices.push("演示模板：这不是用户文稿的核查结果。");
+  const missing = data.expected - data.rows.length;
+  if (missing > 0) notices.push(`仍有 ${missing} 条未列入结果，不得视为通过。`);
+  if (notices.length) { $("notice").hidden = false; $("notice").textContent = notices.join(" "); }
+  for (const scope of data.limits) $("limits").append(el("li",scope));
+  const rank = r => Number.isInteger(r.priority) && r.priority >= 0 && r.priority <= 4 ? r.priority : 4;
+  const list = data.rows.map(row => ({row,status:finalState(row,data.example)})).sort((a,b)=>rank(a.row)-rank(b.row));
+  for (const [name,count] of [["已列入",`${list.length} / ${data.expected}`],
+    ...["可用","须更正","待确认"].map(s => [s,list.filter(x => x.status === s).length])]) {
+    const metric = el("div",null,"metric");
+    metric.append(el("b",count),el("span",name));
+    $("stats").append(metric);
+  }
+  async function copy(box, feedback) {
+    box.focus(); box.select();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(box.value);
+        feedback.textContent="已复制";
+        return;
+      }
+    } catch {}
+    try {
+      if (document.execCommand("copy")) { feedback.textContent="已复制"; return; }
+    } catch {}
+    feedback.textContent="已选中，请按 Ctrl+C 或 ⌘C 复制";
+  }
+  function verdicts(r) {
+    const confirmed = hasFormal(r) && (r.facts !== "已核验·DOI" ||
+      r.sources.some(s => s.kind === "注册记录" && nonblank(s.label) && nonblank(s.where)));
+    let identity = "待证", fields = "待证";
+    if (r.facts === "冲突") identity = "有冲突";
+    if (r.facts === "需选版") identity = "需选版";
+    if (confirmed && (r.facts.startsWith("已核验") || r.facts === "须更正")) {
+      identity = r.facts === "须更正" && r.checks.some(c => c.group === "身份") ?
+        "作品已定位，标识须核对" : "已证实";
+      fields = r.facts === "须更正" ? "有差异" : "一致";
+    } else if (r.facts === "须更正") {
+      fields = "有差异";
+    }
+    return `格式：${r.style}｜文献／DOI：${identity}｜书目字段：${fields}`;
+  }
+  function render() {
+    const q = $("query").value.trim().toLocaleLowerCase(), f = $("filter").value;
+    const current = list.filter(({row,status}) => (!f || f === status) &&
+      (!q || JSON.stringify(row).toLocaleLowerCase().includes(q)));
+    $("result-count").textContent = `显示 ${current.length} / ${list.length} 条`;
+    $("results").replaceChildren();
+    if (!current.length) $("results").append(el("p","没有符合当前条件的条目。","muted"));
+    for (const {row:r,status} of current) {
+      const a = el("article");
+      const label = r.number ? `[${r.number}] ` : "";
+      a.append(el("h2",label + (r.entry || r.id)),
+        el("span",status,"tag"+(status==="可用"?"":" warn")),
+        el("span",verdicts(r),"sub"));
+      if (r.checks.length) {
+        const checks = el("ul",null,"checks");
+        for (const check of r.checks) {
+          const line = el("li");
+          const values = [check.input,check.evidence].filter(nonblank).join(" → ");
+          const action = check.action !== check.evidence ? check.action : "";
+          line.append(el("strong",`${check.field || "待核"}：`),
+            document.createTextNode([values,action].filter(nonblank).join("；")));
+          checks.append(line);
+        }
+        a.append(checks);
+      }
+      const refs = el("details"), ul = el("ul");
+      refs.append(el("summary",`核验来源（${r.sources.length}）`));
+      const context = [r.id,r.identity,r.location,r.review_reason,
+                       Array.isArray(r.changed_fields) && r.changed_fields.length ?
+                         `变化字段：${r.changed_fields.join("、")}` : "",
+                       r.checked_on ? `核验于 ${r.checked_on}` : ""].filter(Boolean);
+      refs.append(el("p",context.join(" ｜ "),"sub"),ul);
+      if (!r.sources.length) ul.append(el("li","未取得可追溯来源"));
+      for (const s of r.sources) {
+        const l = el("li"), href = safeLink(s.url);
+        l.append(el("span",`${s.kind || "来源"} · `));
+        if (href) {
+          const link = el("a",s.label || href);
+          link.href = href; link.target = "_blank"; link.rel = "noopener noreferrer"; l.append(link);
+        } else l.append(el("span",s.label || "未提供来源定位"));
+        if (s.where) l.append(el("span",` — ${s.where}`,"muted"));
+        ul.append(l);
+      }
+      a.append(refs);
+      if (r.binding_verified === true && r.verified_record?.fields) {
+        const fields = el("details"), values = el("ul");
+        for (const [k,v] of Object.entries(r.verified_record.fields)) values.append(el("li",`${k}：${v}`));
+        fields.append(el("summary","已核实书目字段"),values); refs.append(fields);
+      }
+      const output = r.outputs;
+      if (output && r.output_checked === true && (r.binding_verified === true || data.example) && hasFormal(r) &&
+          (r.facts.startsWith("已核验") || r.facts==="须更正")) {
+        for (const [kind,name] of [["text","引文"],["bibtex","BibTeX"],["latex","LaTeX"]]) {
+          if (!nonblank(output[kind])) continue;
+          const suggestion = el("details"), box = el("textarea"), button = el("button",`复制${name}`);
+          const feedback = el("span","","muted");
+          feedback.setAttribute("role","status");
+          box.readOnly = true;
+          box.setAttribute("aria-label",`${name} 已核验建议`);
+          box.value=output[kind];
+          button.type="button";
+          button.addEventListener("click",()=>copy(box,feedback));
+          suggestion.append(el("summary",`已核验建议 · ${name}`),box,button,feedback);
+          a.append(suggestion);
+        }
+      }
+      $("results").append(a);
+    }
+  }
+  $("query").addEventListener("input",render);
+  $("filter").addEventListener("change",render);
+  render();
+})();
+</script>
+</main>
+</html>
