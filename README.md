@@ -4,7 +4,67 @@
 
 ## 安装与快速开始
 
-有仓库访问权限的用户，可克隆或下载后，把**整个** `bilingual-reference-audit` 文件夹放进客户端的项目级或个人 Skill 目录，确保 [SKILL.md](SKILL.md) 在目录根部，`assets/`、`references/`、`scripts/` 一并保留。需联网取证；已经生成的 HTML 可离线阅读与筛选。脚本使用环境指定的 Python 3.9+；PDF 提取额外需要与解释器兼容、可导入 `pymupdf` 的依赖，不需要为手写 LaTeX 或 `.bib` 安装 PDF 工具。
+### 一条命令安装（Claude Code、Codex、Cursor、OpenCode）
+
+先安装并启动过目标客户端。然后在**你的论文项目根目录**打开终端，任选对应的命令。以下命令使用 [Skills CLI](https://github.com/vercel-labs/skills)，需要 Node.js 22.20+、`npx` 和网络访问。
+
+**Claude Code**
+
+```sh
+npx skills add Monster3456/bilingual-reference-audit --skill bilingual-reference-audit --agent claude-code
+```
+
+**Codex**
+
+```sh
+npx skills add Monster3456/bilingual-reference-audit --skill bilingual-reference-audit --agent codex
+```
+
+**Cursor**
+
+```sh
+npx skills add Monster3456/bilingual-reference-audit --skill bilingual-reference-audit --agent cursor
+```
+
+**OpenCode**
+
+```sh
+npx skills add Monster3456/bilingual-reference-audit --skill bilingual-reference-audit --agent opencode
+```
+
+- **作用范围**：默认只装到当前项目。要让同一个客户端在多个项目都能用，在对应命令末尾加 `--global`。不确定选哪个客户端时，可以省略 `--agent`，按安装提示选择。
+- **Windows**：若 PowerShell 阻止运行 `npx.ps1`，把命令开头的 `npx` 换成 `npx.cmd`，无需更改执行策略。若无法创建符号链接，安装时加 `--copy`。
+- **检查安装**：在项目根目录运行 `npx skills list`，全局安装用 `npx skills list --global`。然后在同一项目打开新的客户端会话。
+
+### 不用 Node.js：用 Git 安装
+
+在你的论文项目根目录执行对应的一条命令（目标目录应尚不存在）。分别对应 [Claude Code 的项目级 Skill 目录](https://code.claude.com/docs/en/skills)和 [Codex 的项目级 Skill 目录](https://developers.openai.com/codex/skills)。
+
+**Claude Code**
+
+```sh
+git clone https://github.com/Monster3456/bilingual-reference-audit.git .claude/skills/bilingual-reference-audit
+```
+
+**Codex**
+
+```sh
+git clone https://github.com/Monster3456/bilingual-reference-audit.git .agents/skills/bilingual-reference-audit
+```
+
+也可下载仓库 ZIP，把解压后的**整个文件夹**放到对应位置并重命名为 `bilingual-reference-audit`。确认目录根部直接包含 [SKILL.md](SKILL.md)、`assets/`、`references/` 和 `scripts/`，不要只复制 `SKILL.md`。
+
+### 安装后试一次
+
+在 **Claude Code** 的对话中输入 `/bilingual-reference-audit`，在 **Codex** 中输入 `$bilingual-reference-audit`；也可以在客户端直接说「用 `bilingual-reference-audit` 查 `On Nonlinear Fractional Programming` 的 IEEE 引文」。
+
+取证需要联网；已生成的 HTML 可离线阅读和筛选。脚本使用环境指定的 Python 3.9+。只有 PDF 提取需要与解释器兼容的 PyMuPDF，可在执行脚本的 Python 环境里安装：
+
+```text
+<PY> -m pip install pymupdf
+```
+
+把 `<PY>` 换成该环境的 Python 命令或解释器路径。手写 LaTeX 和 `.bib` 流程不需要 PyMuPDF。
 
 | 要做的事 | 可直接复制的提示词 |
 |---|---|
