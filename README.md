@@ -1,12 +1,54 @@
 # Bilingual Reference Audit · 中英文参考文献核查
 
-给一个**文献题名、DOI 或待引用的 PDF**，核实后按当前稿件给一条可直接粘贴的引用。要**检查**现有的 PDF、LaTeX 或 `.bib` 书目时才出 HTML。默认不改稿。
+用于撰写、核查和修订中英文参考文献。支持文献题名、DOI、出版链接以及 PDF、LaTeX 和 BibTeX 文件。**生成引文时返回可粘贴的条目；核查已有书目时交付 HTML 报告。默认不修改原文件。**
 
-## 安装与快速开始
+## 快速开始
 
-### 一条命令安装（Claude Code、Codex、Cursor、OpenCode）
+完成[安装](#安装)后，在助手的**对话框**中发送以下请求。无需记忆固定指令；说明**要做什么、处理哪份材料、按什么规范、需要什么结果**即可。
 
-先安装并启动过目标客户端。然后在**你的论文项目根目录**打开终端，任选对应的命令。以下命令使用 [Skills CLI](https://github.com/vercel-labs/skills)，需要 Node.js 22.20+、`npx` 和网络访问。
+### 示例一：根据 DOI 生成一条参考文献
+
+```text
+请使用 bilingual-reference-audit 核验 DOI 10.1109/TCOMM.2024.3490492。
+请按 IEEE 通用格式生成一条可粘贴到 Word 的参考文献，附核验来源，不添加文献编号。
+```
+
+**输出示例**
+
+> J. Xu and B. Clerckx, “Max-min fairness and PHY-layer design of uplink MIMO rate-splitting multiple access with finite blocklength,” *IEEE Trans. Commun.*, vol. 73, no. 5, pp. 3671–3682, May 2025, doi: 10.1109/TCOMM.2024.3490492.
+
+核验来源：[IEEE 正式刊期目录，第 12 页](https://www.comsoc.org/system/files/2025-06/Publications_Contents_Digest_2025_May.pdf#page=12) · [Crossref DOI 登记](https://api.crossref.org/works/10.1109/TCOMM.2024.3490492)。
+
+### 示例二：核查论文已有的参考文献
+
+将需要核查的文件和格式指南提供给助手，再发送以下请求：
+
+```text
+请使用 bilingual-reference-audit，按随附的学校学位论文指南核查 reference.bib。
+请检查格式、文献是否可查、DOI 是否指向该文献，以及作者、题名和出版信息是否正确。
+请提供带核验来源的 HTML 报告，不修改原文件。
+```
+
+**输出：** 一份 HTML 核查报告，可按「可用」「须更正」「待确认」筛选。查不到可靠来源的条目会标为待确认，不会仅因 DOI 能打开就判为正确。查看 [HTML 报告演示](assets/audit-report.html)时，请下载文件并在浏览器打开；其中的输入字段仅供演示。
+
+### 选择任务
+
+| 你的目标 | 需要提供 | 收到的结果 |
+|---|---|---|
+| 引用一篇文献 | 题名、DOI、出版链接或待引用的 PDF；目标样式 | 一条参考文献，可选文本、BibTeX 或手写 LaTeX |
+| 核查已有参考文献 | `.bib`、LaTeX、含参考文献的 PDF 或粘贴的条目；对应格式指南 | 一份 HTML 报告，不改原稿 |
+| 为 LaTeX 书目准备条目 | DOI 或出版链接；主文件或正在使用的 `.bib` | 已有正确的同版条目就返回原引用键；未收录则提供新增条目 |
+| 修订已核查的 `.bib` | 目标文件和已核查的范围 | 新旧字段、依据和修订预览；确认后才写回 |
+
+**PDF 的两种用法：**「生成附件论文的参考文献条目」是引用附件这篇作品；「核查附件文末的参考文献」是检查附件已经引用的其他作品。
+
+更多可直接复制的请求与输出见[使用示例](docs/usage.md)；期刊、会议、专著、标准、数据集等的成品格式见 [IEEE 与哈工大理工类范例](references/ieee-hit-examples.md)和[其他样式范例](references/examples.md)。
+
+## 安装
+
+### 使用 Skills CLI 安装
+
+先安装并启动目标客户端。在**论文项目根目录**打开终端，只运行对应客户端的一条命令。以下命令使用 [Skills CLI](https://github.com/vercel-labs/skills)，需要 Node.js 22.20+、`npx` 和网络访问。
 
 **Claude Code**
 
@@ -36,7 +78,7 @@ npx skills add Monster3456/bilingual-reference-audit --skill bilingual-reference
 - **Windows**：若 PowerShell 阻止运行 `npx.ps1`，把命令开头的 `npx` 换成 `npx.cmd`，无需更改执行策略。若无法创建符号链接，安装时加 `--copy`。
 - **检查安装**：在项目根目录运行 `npx skills list`，全局安装用 `npx skills list --global`。然后在同一项目打开新的客户端会话。
 
-### 不用 Node.js：用 Git 安装
+### 使用 Git 安装（无需 Node.js）
 
 在你的论文项目根目录执行对应的一条命令（目标目录应尚不存在）。分别对应 [Claude Code 的项目级 Skill 目录](https://code.claude.com/docs/en/skills)和 [Codex 的项目级 Skill 目录](https://developers.openai.com/codex/skills)。
 
@@ -54,50 +96,26 @@ git clone https://github.com/Monster3456/bilingual-reference-audit.git .agents/s
 
 也可下载仓库 ZIP，把解压后的**整个文件夹**放到对应位置并重命名为 `bilingual-reference-audit`。确认目录根部直接包含 [SKILL.md](SKILL.md)、`assets/`、`references/` 和 `scripts/`，不要只复制 `SKILL.md`。
 
-### 安装后试一次
+## 使用说明
 
-在 **Claude Code** 的对话中输入 `/bilingual-reference-audit`，在 **Codex** 中输入 `$bilingual-reference-audit`；也可以在客户端直接说「用 `bilingual-reference-audit` 查 `On Nonlinear Fractional Programming` 的 IEEE 引文」。
+### 调用与格式依据
 
-取证需要联网；已生成的 HTML 可离线阅读和筛选。脚本使用环境指定的 Python 3.9+。只有 PDF 提取需要与解释器兼容的 PyMuPDF，可在执行脚本的 Python 环境里安装：
+在客户端中发送[快速开始](#快速开始)中的请求即可。在 **Claude Code** 中也可以用 `/bilingual-reference-audit`，在 **Codex** 中可以用 `$bilingual-reference-audit`，然后说明任务。这些调用方式用于对话，不是终端命令。
+
+- **投稿或学位论文：** 优先提供投稿刊会的作者指南、学校当届规范或实际使用的模板。中文或英文是文献的语言，不代表应采用哪一种格式。没有足够依据时会请你确认，不会默认生成两套格式。
+- **LaTeX：** 使用 `.bib` 的项目，需要的是 BibTeX 条目和 `\cite{…}`；只有书目直接写在 `.tex` 的 `thebibliography` 环境中时，才通常需要 `\bibitem`。
+- **核验：** 以正式出版或发布记录为依据；文献有 DOI 时，再核对该 DOI 是否对应同一作品和版本。查不到或存在冲突时会说明原因，不用其他版本的 DOI 补齐。
+
+### 运行要求
+
+在线核验需要网络。已生成的 HTML 报告可离线打开。本地脚本需要 Python 3.9 或更高版本；用脚本提取 PDF 时还需要 PyMuPDF，核查 `.bib` 或手写 LaTeX 不需要它。
+
+## 命令行参考（可选）
+
+不需要运行脚本也可以在对话中使用本 Skill。如需直接运行，在 **Skill 仓库根目录**执行以下命令；将 `<PY>` 替换为 Python 解释器命令或路径，按需替换输入文件名。检索或 `plan` 只提供候选或待查清单，不代表完成核验。
 
 ```text
 <PY> -m pip install pymupdf
-```
-
-把 `<PY>` 换成该环境的 Python 命令或解释器路径。手写 LaTeX 和 `.bib` 流程不需要 PyMuPDF。
-
-| 要做的事 | 可直接复制的提示词 |
-|---|---|
-| 题名 → Word | 用 `bilingual-reference-audit`：`Max-Min Fairness and PHY-Layer Design of Uplink MIMO Rate-Splitting Multiple Access With Finite Blocklength`，英文投稿用，只给 IEEE 文本。 |
-| DOI → LaTeX | `10.1109/TCOMM.2024.3490492`，是给当前硕士论文引用的。按主文件生效的样式给 `.bib` 和 `\cite`，有正确旧条目就复用，不改库。 |
-| PDF → 引用附件这篇 | 给附件这篇作品的引文，不查附件自带的书目。按我当前英文会议稿的手写书目给一个 `\bibitem`。 |
-| 检查英文投稿 PDF | 用 `bilingual-reference-audit` 检查附件书目，按目标会议 IEEE 规则，只审不改，交 HTML。 |
-| 检查中文毕业论文 | 按我上传的学校当届模板检查 `reference.bib`（中英文混排）；版次不明时先核事实，不判格式通过。 |
-| 修正单条 | 核验这条引文后只给 IEEE 引文，作者、题名或 DOI 冲突时先列证据，不猜改值。 |
-| 用核验结果修订书目 | 先给 `reference.bib` 的已核验字段修订预览。确认没问题后说「应用这次修订」，只更新这一份 `.bib`。 |
-| 从 DOI 准备入库 | 检查这个 DOI 是否已在本项目的 `.bib`。有就给原引用键，没有就给核实后的 BibTeX 和 `\cite{新键}`；不写回。 |
-| 复查修改过的书目 | 用同一证据台账复查这份 `.bib`，优先处理变更、过期和待证项，交精简 HTML。 |
-
-完整的问法和输出见 **[使用范例](docs/usage.md)**。按类型查 **[IEEE／哈工大理工类对照范例](references/ieee-hit-examples.md)**（可复制文本、可编译 LaTeX、模板限制）；APA、通用 GB/T 7714—2025 等见[其他真实引文范例](references/examples.md)。
-
-## 怎么选入口、怎么看结果
-
-| 输入 | 交付与边界 |
-|---|---|
-| 单个中文或英文题名／DOI／待引 PDF | [单条引文](references/single-reference.md)：确认同一作品和版本，只给目标稿件的一种样式。已知 LaTeX 后端时给匹配的源码；否则给文本。模板或身份不明时只确认必要的一项。 |
-| 单个 DOI／出版链接 + 项目书目 | [单条引用入库](references/citation-intake.md)：查重后复用原键或给一条新增建议；冲突不覆盖，默认只读。 |
-| 带编号的文本 PDF（含常见双栏）／手写 `thebibliography` | 保留 PDF 原编号或 LaTeX 引用键。先对照原稿确认数量和边界，再出 HTML；扫描件、提取不可靠时标待确认。详见[文稿书目提取](references/manuscript-input.md)。 |
-| `.bib`／可静态定位 `.bib` 的 LaTeX 项目 | 从[增量核查](references/incremental.md) `plan → record → report/improve` 复用证据；不通过条目不会伪装为可用。 |
-| `.bib` 核查后要修订 | [字段级修订](references/bib-repair.md)先列「键、旧值、新值、来源」，仅在确认后应用到单份 `.bib`；文件或核验结果变动时停止，冲突项不修改。 |
-| 粘贴单条／几条参考文献 | 要「检查」则出 HTML；要「完善」则出指定格式，不附默认报表。 |
-
-报告里把**格式、文献／DOI、书目字段**分开看：`待证` 是材料不足，`冲突` 是 DOI 或来源无法对应，`须更正` 是已有证据能指出差异。来源点开可查。只返回注册库匹配不能放行；找到的 DOI 若属于其他作品或版本，不借用。英文论文也可以按中文论文的校规著录，不因规则切换而改造事实。只有明确提出，才加查正文引注编号或论断归因。
-
-## 本地脚本
-
-在仓库根目录把 `<PY>` 替换为环境允许的解释器。前两条仅发现线索或拆分，**不会自动宣称核验通过**：
-
-```text
 <PY> scripts/find_title.py "On Nonlinear Fractional Programming"
 <PY> scripts/manuscript_refs.py plan paper.pdf --style IEEE
 <PY> scripts/reference_review.py plan --bib references.bib --style IEEE --ledger evidence.sqlite
