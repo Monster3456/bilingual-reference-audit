@@ -3,12 +3,16 @@
 from datetime import date
 import json
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import unittest
 
-from evidence_ledger import validate_row
+from evidence_ledger import record, reconcile, saved, validate_row
+from manuscript_refs import plan as manuscript_plan, report_payload
+from project_input import load_project
 from reference_review import DATA, TEMPLATE
+from review_style import PROFILES, format_review_gap
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,7 +77,10 @@ class AuditStyleProfiles(unittest.TestCase):
         self.assertEqual((rows["1"]["facts"], rows["1"]["style"]), ("已核验·DOI", "符合"))
         self.assertEqual((rows["2"]["facts"], rows["2"]["style"]), ("已核验·非DOI", "须改"))
         self.assertEqual(rows["3"]["facts"], "冲突")
+        self.assertIn("[J/OL]", rows["1"]["input_text"])
+        self.assertIn("010301", rows["1"]["input_text"])
         self.assertTrue(all(r["input_text"] and r["sources"] and "outputs" not in r for r in rows.values()))
+        self.assertFalse(any(format_review_gap(r, demo["standard"]) for r in rows.values()))
 
     def test_style_source_cannot_verify_work(self):
         date_checked = date(2026, 12, 5)
@@ -85,3 +92,57 @@ class AuditStyleProfiles(unittest.TestCase):
         }
         with self.assertRaisesRegex(ValueError, "已读正式来源"):
             validate_row(decision, row, "style", True, date_checked)
+
+    def test_generic_profiles_require_clause_and_actual_rendered_entry(self):
+        today = date(2026, 12, 5)
+        for profile in PROFILES.values():
+            with self.subTest(profile=profile):
+                p = manuscript_plan(ROOT / ENTRYPOINTS[0][1], profile, 3, "auto")
+                row = p["rows"][2]
+                decision = {
+                    "id": row["id"], "fingerprint": row["fingerprint"],
+                    "style_key": p["style_key"], "checked_on": today.isoformat(),
+                    "facts": "已核验·非DOI", "style": "符合", "identity": "Conference version", "checks": [],
+                    "sources": [{"kind": "正式来源", "label": "Synthetic work source", "where": "Title and authors"}],
+                    "verified_record": {"type": "inproceedings", "fields": {
+                        "author": "Joshua Achiam and David Held and Aviv Tamar and Pieter Abbeel",
+                        "title": "Constrained Policy Optimization", "booktitle": "ICML", "year": "2017",
+                    }},
+                }
+                with self.assertRaisesRegex(ValueError, "格式依据与条款"):
+                    report_payload(p, {"example": False, "rows": [decision]}, today)
+                decision["sources"].append({"kind": "格式依据", "label": "Synthetic guide", "where": "Ch. 7"})
+                decision["style_review"] = {"medium": "source", "where": "Fixture, raw source only"}
+                with self.assertRaisesRegex(ValueError, "未看到成稿"):
+                    report_payload(p, {"example": False, "rows": [decision]}, today)
+                decision["style_review"] = {"medium": "pdf", "where": "Synthetic rendered fixture, p. 9, [3]"}
+                actual = report_payload(p, {"example": False, "rows": [decision]}, today)["rows"][2]
+                self.assertEqual(actual["style"], "符合")
+                self.assertEqual(actual["style_review"], decision["style_review"])
+                decision["checks"] = [{"group": "样式", "field": "定位形式", "input": "旧写法",
+                                       "evidence": "按规则改", "action": "修订格式"}]
+                with self.assertRaisesRegex(ValueError, "不能同时标格式符合"):
+                    report_payload(p, {"example": False, "rows": [decision]}, today)
+                decision["style"] = "须改"
+                actual = report_payload(p, {"example": False, "rows": [decision]}, today)["rows"][2]
+                self.assertEqual((actual["facts"], actual["style"]), ("已核验·非DOI", "须改"))
+
+    def test_old_profile_verdict_loses_style_not_verified_metadata(self):
+        p = load_project(bib=ROOT / "examples/ieee-hit/common.bib", style=PROFILES["en-paper"])
+        row = next(r for r in p["rows"] if r["key"] == "achiam2017constrained")
+        today = date(2026, 12, 5)
+        decision = {
+            "id": row["id"], "fingerprint": row["fingerprint"], "style_key": p["style_key"],
+            "checked_on": today.isoformat(), "facts": "已核验·非DOI", "style": "未审",
+            "identity": "Synthetic test, conference version", "checks": [],
+            "sources": [{"kind": "正式来源", "label": "Fixture", "where": "Fixture page"}],
+            "verified_record": {"type": row["kind"], "fields": row["fields"]},
+        }
+        with sqlite3.connect(":memory:") as db:
+            self.addCleanup(db.close)
+            record(db, p, {"example": False, "rows": [decision]}, today)
+            old = saved(db, p)
+            old[row["id"]].update(style="符合")
+            _, current, reason = next(item for item in reconcile(p, old, today) if item[0]["id"] == row["id"])
+            self.assertEqual((current["facts"], current["style"], reason), ("已核验·非DOI", "未审", "样式待确认"))
+            self.assertEqual(current["verified_record"], old[row["id"]]["verified_record"])

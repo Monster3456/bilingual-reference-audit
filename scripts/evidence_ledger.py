@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 from bib_repair import valid_fixes
 from citation_binding import SCHEMA, arxiv_url, bound_outputs, input_conflicts, registry_matches, validate_canonical
 from lookup_doi import doi_key, parse_doi
+from review_style import format_review_gap
 
 
 FACTS = {"已核验·DOI","已核验·非DOI","须更正","需选版","待证","冲突"}
@@ -83,6 +84,8 @@ def validate_row(dec, row, style_key, style_known, today, profile=None):
         raise bad("差异项应有 group、field、input、evidence、action")
     if (fact not in VERIFIED or style == "须改") and not checks:
         raise bad("未通过的项目必须记录原因或动作")
+    if gap := format_review_gap(dec, profile):
+        raise bad(gap)
     canonical = None
     if fact in STABLE:
         if not nonblank(identity) or not any(s["kind"]=="正式来源" for s in sources):
@@ -121,7 +124,7 @@ def validate_row(dec, row, style_key, style_known, today, profile=None):
             raise bad(str(exc)) from exc
     return {k:dec[k] for k in ("fingerprint","style_key","checked_on","facts","style","identity","sources","checks")} | {
         "outputs":outputs,"doi":dec.get("doi"),"verified_record":canonical,"binding_schema":SCHEMA,
-        "field_signatures":row["field_signatures"]}
+        "field_signatures":row["field_signatures"],"style_review":dec.get("style_review")}
 
 
 def saved(connection, project):
@@ -157,10 +160,17 @@ def record(connection, project, payload, today, ttl=TTL_DAYS):
             edits = delta.get("checks", [])
             if not isinstance(edits,list) or any(not isinstance(v,dict) or v.get("group")!="样式" for v in edits):
                 raise ValueError(f"{key}: 样式复查只接受样式差异")
+            style_sources = delta.get("sources", [])
+            if not isinstance(style_sources,list) or any(
+                not isinstance(v,dict) or v.get("kind")!="格式依据" for v in style_sources
+            ):
+                raise ValueError(f"{key}: 样式复查的来源仅接受格式依据")
             delta = {**old,
                      **{k:delta.get(k) for k in ("fingerprint","style_key","style","output_checked")},
                      "outputs":delta.get("outputs",{}),
                      "generate":delta.get("generate",[]),
+                     "style_review":delta.get("style_review"),
+                     "sources":[s for s in old["sources"] if s["kind"]!="格式依据"]+style_sources,
                      "checks":[c for c in old["checks"] if c["group"]!="样式"]+edits}
             if delta.get("bib_sha256")!=targets[key].get("bib_sha256"):
                 delta.pop("fix_fields",None)
@@ -201,6 +211,10 @@ def reconcile(project, prior, today, ttl=TTL_DAYS, fresh=False):
             why = "旧记录缺结构化核实字段"
         elif old["facts"] not in STABLE:
             why = "事实仍待确认"
+        if (why in (None, "事实仍待确认") and old["style_key"] == project["style_key"] and
+            format_review_gap(old, project["style"])):
+            # Older style decisions may lack rendered evidence. Preserve independently verified facts.
+            old = without_style(old)
         if why == "旧记录缺结构化核实字段":
             keep = dict(old,facts="待证",style="未审",outputs={},verified_record=None)
             out.append((r,keep,why))
@@ -209,7 +223,7 @@ def reconcile(project, prior, today, ttl=TTL_DAYS, fresh=False):
         elif why:
             keep = dict(old,outputs={})
             if old["style_key"] != project["style_key"]:
-                keep.update(style="未审", outputs={}, checks=[c for c in old["checks"] if c["group"]!="样式"])
+                keep = without_style(keep)
             out.append((r, keep, why))
         elif (problem := check_saved_binding(project,r,old,today)):
             keep = dict(old,facts="待证",style="未审",outputs={},
@@ -218,14 +232,18 @@ def reconcile(project, prior, today, ttl=TTL_DAYS, fresh=False):
             out.append((r,keep,"台账未通过一致性复核"))
         elif old["style_key"] != project["style_key"]:
             # Sources and bibliographic decisions remain valid under a new rendering policy.
-            keep = dict(old, style="未审", outputs={},
-                        checks=[c for c in old["checks"] if c["group"]!="样式"])
-            out.append((r, keep, "仅样式口径变化"))
+            out.append((r, without_style(old), "仅样式口径变化"))
         elif old["style"] in ("未定","未审"):
             out.append((r, old, "样式待确认"))
         else:
             out.append((r, old, "沿用既有证据"))
     return out
+
+
+def without_style(decision):
+    return dict(decision, style="未审", outputs={}, style_review=None,
+                checks=[c for c in decision["checks"] if c["group"]!="样式"],
+                sources=[s for s in decision["sources"] if s["kind"]!="格式依据"])
 
 
 def check_saved_binding(project,row,old,today):

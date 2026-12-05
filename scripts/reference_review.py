@@ -51,6 +51,7 @@ def render_json(project, todo, today):
                      "verified_record":d.get("verified_record"),
                      "output_checked":bool(d["outputs"] and d.get("verified_record")),
                      "checked_on":d["checked_on"],"review_reason":why,"priority":priority,
+                     "style_review":d.get("style_review"),
                      "changed_fields":changed,
                      "location":f"{r['display_file']}:{r['line']}" if r["line"] else r["display_file"]})
     if len({r["id"] for r in rows}) != len(project["rows"]) or len(rows) != len(project["rows"]):
@@ -60,7 +61,7 @@ def render_json(project, todo, today):
     return {"example":False,"title":"参考文献核查","scope":"、".join(project["biblio"])+
             f"｜{desc}：本次选中 {len(rows)} 条，书目共 {project['total_bib']} 条",
             "standard":project["style"],"date":today.isoformat(),"expected":len(rows),
-            "limits":["未执行 TeX 编译；仅检查格式、文献与书目字段，不核正文论断。"]+project["warnings"],"rows":rows}
+            "limits":["未执行 TeX 编译；只看 .bib 不能核定成稿格式。不核正文论断。"]+project["warnings"],"rows":rows}
 
 
 def render_html(payload, template=None):

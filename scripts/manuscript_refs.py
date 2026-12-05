@@ -209,10 +209,10 @@ def report_payload(data, decisions, today):
         common["input_text"] = raw
         common["entry"] = short if len(short)<=120 else short[:120]+"…"
         if row["id"] in by_id:
-            dec = validate_row(by_id[row["id"]],row,data["style_key"],bool(data["style_key"]),today)
+            dec = validate_row(by_id[row["id"]],row,data["style_key"],bool(data["style_key"]),today,data["style"])
             if dec["verified_record"]:
                 common["entry"] = dec["verified_record"]["fields"]["title"]
-            out.append(common | {k:dec[k] for k in ("facts","style","identity","sources","checks","checked_on")} |
+            out.append(common | {k:dec[k] for k in ("facts","style","identity","sources","checks","checked_on","style_review")} |
                        {"binding_verified":bool(dec["verified_record"]),"verified_record":dec["verified_record"],
                         "priority":0 if dec["facts"]=="冲突" else 1 if dec["checks"] else 4})
         else:

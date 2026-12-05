@@ -53,25 +53,28 @@ a{color:var(--brand);text-underline-offset:.14em}a:focus,input:focus,select:focu
     {
       "id": "demo-cn-article", "number": "1",
       "entry": "量子信息科技的发展现状与展望",
-      "input_text": "潘建伟. 量子信息科技的发展现状与展望[J]. 物理学报, 2024, 73(1): 010301.",
+      "input_text": "潘建伟. 量子信息科技的发展现状与展望[J/OL]. 物理学报, 2024, 73(1): 010301. https://doi.org/10.7498/aps.73.20231795.",
       "facts": "已核验·DOI", "style": "符合",
-      "identity": "物理学报正式刊期版 · 10.7498/aps.73.20231795", "priority": 4,
+      "identity": "物理学报正式刊期的在线版 · 10.7498/aps.73.20231795", "priority": 4,
+      "style_review": {"medium": "rendered-text", "where": "演示条目 [1]：类型与载体、卷期、文章号及访问路径"},
       "checks": [],
       "sources": [
         {"kind": "正式来源", "label": "《物理学报》正式文章页", "url": "https://wulixb.iphy.ac.cn/article/doi/10.7498/aps.73.20231795", "where": "原署名和题名；73(1)；010301 是文章号"},
-        {"kind": "注册记录", "label": "Crossref 精确 DOI 登记", "url": "https://api.crossref.org/works/10.7498/aps.73.20231795", "where": "与原刊对应；有机构误入作者列表，署名以原刊为准"}
+        {"kind": "注册记录", "label": "Crossref 精确 DOI 登记", "url": "https://api.crossref.org/works/10.7498/aps.73.20231795", "where": "与原刊对应；有机构误入作者列表，署名以原刊为准"},
+        {"kind": "格式依据", "label": "GB/T 7714—2025 全文（高校转载）", "url": "https://yjs.sbs.edu.cn/docs/2026-03/02e54eca1c234744accb1fd2e3864542.pdf", "where": "7.7 文章号、7.9.1 DOI 可不重复、8.5.3 正式卷期的在线期刊"}
       ]
     },
     {
       "id": "demo-cn-format", "number": "2", "entry": "Constrained policy optimization",
       "input_text": "Achiam J, Held D, Tamar A, et al. Constrained policy optimization//Precup D, Teh Y W. Proceedings of the 34th International Conference on Machine Learning. PMLR, 2017: 22-31. https://proceedings.mlr.press/v70/achiam17a.html.",
       "facts": "已核验·非DOI", "style": "须改", "identity": "ICML 2017 正式会议录论文；未查得该版 DOI", "priority": 1,
+      "style_review": {"medium": "rendered-text", "where": "演示条目 [2]：题名和会议录之间的标识"},
       "checks": [
         {"group": "样式", "field": "文献类型和载体标识", "input": "题名后直接写 //", "evidence": "题名后写 [C/OL]//", "action": "按在线会议录析出文献著录，保留原有访问链接。"}
       ],
       "sources": [
         {"kind": "正式来源", "label": "PMLR 正式论文集", "url": "https://proceedings.mlr.press/v70/achiam17a.html", "where": "作者、题名、卷名与 22–31 页"},
-        {"kind": "格式依据", "label": "GB/T 7714—2025 全文（高校转载）", "url": "https://yjs.sbs.edu.cn/docs/2026-03/02e54eca1c234744accb1fd2e3864542.pdf", "where": "专著中的析出文献；会议录文献类型标识"}
+        {"kind": "格式依据", "label": "GB/T 7714—2025 全文（高校转载）", "url": "https://yjs.sbs.edu.cn/docs/2026-03/02e54eca1c234744accb1fd2e3864542.pdf", "where": "7.3、8.3、8.6.1 及附录 A：在线会议录析出文献的类型与载体标识"}
       ]
     },
     {
@@ -205,6 +208,7 @@ a{color:var(--brand);text-underline-offset:.14em}a:focus,input:focus,select:focu
       const refs = el("details"), ul = el("ul");
       refs.append(el("summary",`核验来源（${r.sources.length}）`));
       const context = [r.id,r.identity,r.location,r.review_reason,
+                       nonblank(r.style_review?.where) ? `排版核看：${r.style_review.where}` : "",
                        Array.isArray(r.changed_fields) && r.changed_fields.length ?
                          `变化字段：${r.changed_fields.join("、")}` : "",
                        r.checked_on ? `核验于 ${r.checked_on}` : ""].filter(Boolean);

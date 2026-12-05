@@ -16,7 +16,7 @@
 
 | 条目 | 报告会怎么说 | 可以怎么处理 |
 |---|---|---|
-| `[1]` 《量子信息科技的发展现状与展望》 | 正式版可查，`010301` 是文章号，格式与本例采用的标准一致。 | 保留。可打开[原刊](https://wulixb.iphy.ac.cn/article/doi/10.7498/aps.73.20231795)查看署名和文章号。 |
+| `[1]` 《量子信息科技的发展现状与展望》 | 引用的是已编入卷期的在线版本，所以 `[J/OL]` 与卷期可以同时出现；`010301` 是文章号。 | 保留。可打开[原刊](https://wulixb.iphy.ac.cn/article/doi/10.7498/aps.73.20231795)查看署名和文章号。 |
 | `[2]` *Constrained Policy Optimization* | [正式会议录](https://proceedings.mlr.press/v70/achiam17a.html)能核实作者、题名和页码；原条目附在线链接，但漏了类型和载体标识。 | 补 `[C/OL]`，不把预印本 DOI 加到会议版。 |
 | `[3]` *Rate-splitting multiple access for downlink communication systems…* | 题名能找到 [Springer 正式版](https://link.springer.com/article/10.1186/s13638-018-1104-7)，但填入的 DOI [指向另一篇论文](https://api.crossref.org/works/10.1109/TCOMM.2024.3490492)。 | 先确认正文实际引用哪篇，再更正；报告不替你换文献。 |
 
@@ -34,7 +34,7 @@
 
 > \[7] J. Xu and B. Clerckx, “Max-min fairness and PHY-layer design of uplink MIMO rate-splitting multiple access with finite blocklength,” *IEEE Trans. Commun.*, vol. 73, no. 5, pp. 3671–3682, May 2024, doi: 10.1109/TCOMM.2024.3490492.
 
-报告会说明：**文献已证实，DOI 对应，出版年须更正：May 2024 → May 2025。** DOI 里有 `2024`，但正式卷期不是 2024 年。依据见 [IEEE 刊期目录，第 12 页](https://www.comsoc.org/system/files/2025-06/Publications_Contents_Digest_2025_May.pdf#page=12)和 [Crossref DOI 登记](https://api.crossref.org/works/10.1109/TCOMM.2024.3490492)。
+报告会说明：**文献已证实，DOI 对应，出版年须更正：May 2024 → May 2025。** DOI 里有 `2024`，但正式卷期不是 2024 年。这是书目字段错误，不是 DOI 错，也不应改写为在线先行版。依据见 [IEEE 刊期目录，第 12 页](https://www.comsoc.org/system/files/2025-06/Publications_Contents_Digest_2025_May.pdf#page=12)和 [Crossref DOI 登记](https://api.crossref.org/works/10.1109/TCOMM.2024.3490492)；IEEE 的期刊日期和文章号写法见[格式核对表](../references/format-checklist.md)。
 
 ## 3. 怎么读核查结果
 

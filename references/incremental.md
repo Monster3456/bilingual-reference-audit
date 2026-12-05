@@ -25,10 +25,11 @@
 | `id`, `fingerprint`, `style_key` | 从本轮 `plan --key` 原样取；不能把旧结论挂到新指纹。 |
 | `checked_on`, `facts`, `style`, `identity` | `YYYY-MM-DD` 事实核验日；两轴状态同[交付约定](delivery.md)；身份须写实引版本，采用 DOI 时另给 `doi`。 |
 | `sources[]`, `checks[]` | 来源含 `kind,label,url,where`；`正式来源`必须实际读过；采用 DOI 时，给同一 DOI 的 Crossref `/works/`、DataCite `/dois/` 或 DOI Foundation `/doiRA/` 精确地址。机构路由本身不提供作品元数据；`格式依据`可附具体条款，不能代替正式文献来源。差异含 `group,field,input,evidence,action`，`group` 取 `身份`、`署名`、`版本`、`书目信息`、`样式`。无证据不填建议值。 |
+| `style_review` | 用 `--profile` 时，判「符合」或「须改」需要实际核看的条目位置和 `格式依据`，见[交付约定](delivery.md#填写-audit-data)。只有 `.bib` 的事实可以核实，不能据此标成稿格式符合。 |
 | `verified_record` | 已核验／须更正必填 `{ "type": "article", "fields": {...} }`。从链接证据独立摘录**完整**字段，不从候选成品倒填：小写 BibTeX 字段名，值用非空字符串；完整署名按原顺序用 ` and ` 分隔，团体名用花括号保护。至少有 `title`、完整责任者、`year` 或 `date`；期刊/析出作品给载体；按实际类型给 DOI、版本、卷期、页码/文章号、ISBN 等。arXiv 要锁 `version:vN`、版本化 URL 及对应版本页；通用 DOI 不是版本链接。 |
 | `generate` / `outputs`（可选） | `output_checked:true` **不单独放行**。优先 `generate:["bibtex"]`；或 `outputs:{"bibtex":"..."}` 供逐字段比对。保留原键、同类型、不能隐含外部宏，也不能增删核实字段。文本/LaTeX 只在有确定性生成器时放行，目前内置显式 `--style full-fields`（中性字段清单，不是投稿样式）；IEEE、APA、GB/T 等手工成品无需删除其规范或样例，但不得以未绑定文本冒充该机器核验出口。 |
 
-- 字段／来源文件变更、过期、待证都进入队列。变更时列出触发字段（如 `version`、`url`、`author`）。键和书目内容不变、只是版式口径变化时保留事实、使原样式结论及成品失效。只复查样式可用 `mode:"style"`；交 `id,fingerprint,style_key,style` 和可选 `checks`（只收样式组）、`output_checked,outputs`。工具保留旧事实日期及来源，不借排版给证据续期。
+- 字段／来源文件变更、过期、待证都进入队列。变更时列出触发字段（如 `version`、`url`、`author`）。键和书目内容不变、只是版式口径变化时保留事实、使原样式结论及成品失效。只复查样式可用 `mode:"style"`；交 `id,fingerprint,style_key,style`、新的 `style_review` 和 `sources`（此处只收 `格式依据`），可附 `checks`（只收样式组）、`output_checked,outputs`。工具保留旧事实日期及事实来源，不借排版给证据续期。旧通用报告的样式结论缺这些依据时重新核样式，不丢弃仍有效的事实。
 - 改编号、移动行或调整选中范围不重查事实；重复键、未定义引用、未展开宏或继承不放行。核验状态分开读，不要把程序接收记录当作独立验证了内容。
 - 旧台账没有 `verified_record` 的记录不删除：保留证据和日期，排入结构化复核，禁用成品；不用一次性重查全库。出报表／导出时重新校对绑定，失败只显示待证，不开放复制。
 
