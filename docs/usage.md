@@ -2,21 +2,27 @@
 
 下面是公开文献和教学夹具，与任何用户私稿无关。没有样式信号时，不把通用写法说成学校或期刊验收结果。
 
-## 1. 只给英文题名，直接出两种格式
+## 1. 给题名或 PDF，直接出当前稿件所需的引文
 
 **输入／提示词：**
 
 ```text
-用 bilingual-reference-audit：On Nonlinear Fractional Programming
+用 bilingual-reference-audit：Max-Min Fairness and PHY-Layer Design of Uplink MIMO Rate-Splitting Multiple Access With Finite Blocklength。英文投稿，用通用 IEEE，只要可粘贴的文本。
 ```
 
-**输出示例**（假设没有项目样式，不指定全文编号）：
+**输出示例**（不知道全文顺序，不写死编号）：
 
-- **GB/T 7714—2025（通用）：** Dinkelbach W. On nonlinear fractional programming[J]. Management Science, 1967, 13(7): 492-498.
-- **IEEE（通用）：** W. Dinkelbach, “On nonlinear fractional programming,” *Manage. Sci.*, vol. 13, no. 7, pp. 492–498, Mar. 1967, doi: 10.1287/mnsc.13.7.492.
-- 核验：[INFORMS 出版记录](https://pubsonline.informs.org/doi/abs/10.1287/mnsc.13.7.492?journalCode=mnsc)、[同一 DOI 登记](https://api.crossref.org/works/10.1287/mnsc.13.7.492)。
+J. Xu and B. Clerckx, “Max-min fairness and PHY-layer design of uplink MIMO rate-splitting multiple access with finite blocklength,” *IEEE Trans. Commun.*, vol. 73, no. 5, pp. 3671–3682, May 2025, doi: 10.1109/TCOMM.2024.3490492.
 
-在提示词后加「只要 IEEE」，结果只留 IEEE 一条；加学校模板就按其版本与标点，不默认加 `[1]`。
+核验：[IEEE ComSoc 正式刊期](https://www.comsoc.org/system/files/2025-06/Publications_Contents_Digest_2025_May.pdf#page=12)、[同一 DOI 登记](https://api.crossref.org/works/10.1109/TCOMM.2024.3490492)。
+
+| 换成这样问 | 结果 |
+|---|---|
+| `10.1109/TCOMM.2024.3490492`，给当前哈工大理工类硕士论文的 LaTeX 用。 | 读生效的主文件与书目；使用 `.bib` 时交可用条目和 `\cite{key}`，已有经核实的同版正确条目则只交旧键。 |
+| 引用附件这篇 PDF，给当前英文会议稿可粘贴的 `\bibitem`。 | 核附件首页与同版出版来源；手写书目工程交一项 `\bibitem`，不检查 PDF 自带书目。 |
+| 只贴题名，当前项目也没有目标线索。 | 问一次院校／刊会／样式，不默认给两套。 |
+
+文本与 LaTeX 真实成品见[两套样式对照](../references/ieee-hit-examples.md)。
 
 ## 2. 中文题名很接近：不替用户选篇
 

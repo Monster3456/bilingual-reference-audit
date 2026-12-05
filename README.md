@@ -1,6 +1,6 @@
 # Bilingual Reference Audit · 中英文参考文献核查
 
-给一条中英文论文**题名**，生成有来源的引文；给一份 **PDF、LaTeX 或 `.bib`**，检查格式、文献／DOI 和书目字段。**检查交 HTML，生成与完善直接交引文；默认都不改稿。**
+给一个**文献题名、DOI 或待引用的 PDF**，核实后按当前稿件给一条可直接粘贴的引用。要**检查**现有的 PDF、LaTeX 或 `.bib` 书目时才出 HTML。默认不改稿。
 
 ## 安装与快速开始
 
@@ -68,7 +68,9 @@ git clone https://github.com/Monster3456/bilingual-reference-audit.git .agents/s
 
 | 要做的事 | 可直接复制的提示词 |
 |---|---|
-| 只给一个题名 | 用 `bilingual-reference-audit`：`On Nonlinear Fractional Programming` |
+| 题名 → Word | 用 `bilingual-reference-audit`：`Max-Min Fairness and PHY-Layer Design of Uplink MIMO Rate-Splitting Multiple Access With Finite Blocklength`，英文投稿用，只给 IEEE 文本。 |
+| DOI → LaTeX | `10.1109/TCOMM.2024.3490492`，是给当前硕士论文引用的。按主文件生效的样式给 `.bib` 和 `\cite`，有正确旧条目就复用，不改库。 |
+| PDF → 引用附件这篇 | 给附件这篇作品的引文，不查附件自带的书目。按我当前英文会议稿的手写书目给一个 `\bibitem`。 |
 | 检查英文投稿 PDF | 用 `bilingual-reference-audit` 检查附件书目，按目标会议 IEEE 规则，只审不改，交 HTML。 |
 | 检查中文毕业论文 | 按我上传的学校当届模板检查 `reference.bib`（中英文混排）；版次不明时先核事实，不判格式通过。 |
 | 修正单条 | 核验这条引文后只给 IEEE 引文，作者、题名或 DOI 冲突时先列证据，不猜改值。 |
@@ -76,13 +78,13 @@ git clone https://github.com/Monster3456/bilingual-reference-audit.git .agents/s
 | 从 DOI 准备入库 | 检查这个 DOI 是否已在本项目的 `.bib`。有就给原引用键，没有就给核实后的 BibTeX 和 `\cite{新键}`；不写回。 |
 | 复查修改过的书目 | 用同一证据台账复查这份 `.bib`，优先处理变更、过期和待证项，交精简 HTML。 |
 
-更完整的输入和输出见 **[使用范例](docs/usage.md)**。期刊、会议、专著、章节、标准、数据集等格式对照见[真实引文范例](references/examples.md)。
+完整的问法和输出见 **[使用范例](docs/usage.md)**。按类型查 **[IEEE／哈工大理工类对照范例](references/ieee-hit-examples.md)**（可复制文本、可编译 LaTeX、模板限制）；APA、通用 GB/T 7714—2025 等见[其他真实引文范例](references/examples.md)。
 
 ## 怎么选入口、怎么看结果
 
 | 输入 | 交付与边界 |
 |---|---|
-| 单个中文或英文题名 | 唯一核实作品和版本才出引文；无目标样式时给 GB/T 7714—2025 与 IEEE 通用格式各一条，有模板或指定样式就只给对应格式。没有可靠对应时给候选或待证原因，不写假引文。 |
+| 单个中文或英文题名／DOI／待引 PDF | [单条引文](references/single-reference.md)：确认同一作品和版本，只给目标稿件的一种样式。已知 LaTeX 后端时给匹配的源码；否则给文本。模板或身份不明时只确认必要的一项。 |
 | 单个 DOI／出版链接 + 项目书目 | [单条引用入库](references/citation-intake.md)：查重后复用原键或给一条新增建议；冲突不覆盖，默认只读。 |
 | 带编号的文本 PDF（含常见双栏）／手写 `thebibliography` | 保留 PDF 原编号或 LaTeX 引用键。先对照原稿确认数量和边界，再出 HTML；扫描件、提取不可靠时标待确认。详见[文稿书目提取](references/manuscript-input.md)。 |
 | `.bib`／可静态定位 `.bib` 的 LaTeX 项目 | 从[增量核查](references/incremental.md) `plan → record → report/improve` 复用证据；不通过条目不会伪装为可用。 |

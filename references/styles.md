@@ -17,7 +17,7 @@
 - 区分 [GB/T 7714—2025](https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=C6CE52E55AC09B9C79A20AEA77CEDD14)、[GB/T 7714—2015](https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=7FA63E9BBA56E60471AEDAEBDE44B14C)、校规适用版及项目实际模板版。只有“现行国标”、新交付届别或版次冲突时才查当天的官方状态与对应条文；学校明确采用旧版时记录该口径，不把旧版说成现行国标，不凭模板生成结果宣布符合新版。
 - `[J]`、`[M]`、`[S]` 等文献类型标识及载体标识、作者省略、未知字段用法，按指定版本条款和学校范例落地。特别核对会议录与析出文章、在线优先与正式刊期、在线载体、文章号、标准编号的位置；不能把旧模板输出直接当新版规则。
 - 已锁 2025 版时，标准、专利、数据集、预印本分别对照 8.9、8.10、8.14、8.15；各自的责任者、版本及标识不同。需要实物参照再按[真实范例索引](examples.md)取对应小节。
-- 哈工大研究生查[研究生院发布通知](https://hitgs.hit.edu.cn/2025/0331/c17546a365618/page.htm)及对应类型、届别附件，并查更新／院系说明；本科另查教务与学院当届指南，[历年本科撰写规范](https://civil.hit.edu.cn/2018/0417/c8473a204530/page.htm)仅作检索起点。若任务确实是此仓库的 `RSMA-papers/thesis/`，先读其 `README.md`、实际生效的 `thesis.tex` 与 `.bst`；不要因国标换版擅自替换项目样式。
+- 哈工大研究生查[研究生院发布通知](https://hitgs.hit.edu.cn/2025/0331/c17546a365618/page.htm)及对应类型、届别附件，并查更新／院系说明。[2025-03-31 理工类附件](https://hitgs.hit.edu.cn/_upload/article/files/9d/52/c937ab6d47bd85bb5cdb44910f27/8052359c-a3f5-4385-aecf-ab0824e08f13.doc)明确用 GB/T 7714—2015、顺序编码，可对照[真实范例](ieee-hit-examples.md)。本科另查教务与学院当届指南，[历年本科撰写规范](https://civil.hit.edu.cn/2018/0417/c8473a204530/page.htm)仅作检索起点。若任务确实是此工作区的 `RSMA-papers/thesis/`，先读其 `README.md`、实际生效的 `thesis.tex` 与 `.bst`；不要因国标换版擅自替换项目样式。
 
 ## 中英文混排
 
