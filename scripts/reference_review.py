@@ -10,7 +10,7 @@ import re
 import sqlite3
 import sys
 
-from bib_repair import read_preview
+from bib_repair import bind_preview, prepare_apply
 from evidence_ledger import TTL_DAYS, queue_item, record, reconcile, saved, summary
 from project_input import load_project
 
@@ -116,7 +116,7 @@ def as_patch(path, html):
 
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action",choices=("plan","record","report","improve","repair-preview"))
+    p.add_argument("action",choices=("plan","record","report","improve","repair-preview","repair-apply"))
     x = p.add_mutually_exclusive_group()
     x.add_argument("--project",type=Path,help="main .tex or project directory (default: cwd)")
     x.add_argument("--bib",type=Path,help="explicit bibliography without project discovery")
@@ -130,21 +130,29 @@ def parse_args():
     p.add_argument("--sample",type=int,default=4)
     p.add_argument("--queue",action="store_true",help="show only nonreusable keys in plan")
     p.add_argument("--decisions",default="-",help="JSON file or stdin for record")
-    p.add_argument("--patch",help="report as an apply_patch Add File payload (path must not exist)")
+    p.add_argument("--patch",help="report or repair-preview as an apply_patch Add File payload")
     p.add_argument("--kind",choices=("text","bibtex","latex"),default="text",help="improve output")
     p.add_argument("--allow-partial",action="store_true",help="allow marked, nonreplacement partial output")
-    p.add_argument("--against",type=Path,help="repair-preview: compare with saved preview JSON; never writes source")
+    p.add_argument("--against",type=Path,help="repair: compare with the exact preview JSON saved before confirmation")
+    p.add_argument("--target",type=Path,help="repair-apply: exact .bib receiving the approved fixes")
+    p.add_argument("--confirm",action="store_true",help="repair-apply only after the user approves this preview")
     a = p.parse_args()
     if a.ledger.suffix.lower()!=".sqlite" or a.ttl<1 or not 0<=a.sample<=10:
         p.error("ledger must be .sqlite; ttl >= 1; sample 0..10")
-    if a.patch and a.action!="report" or a.queue and a.action!="plan":
-        p.error("--patch applies only to report; --queue only to plan")
+    if a.patch and a.action not in ("report","repair-preview") or a.queue and a.action!="plan":
+        p.error("--patch applies only to report or repair-preview; --queue only to plan")
+    if a.patch and a.action=="repair-preview" and Path(a.patch).suffix.lower()!=".json":
+        p.error("A repair preview must be saved as .json")
     if a.fresh and a.action not in ("plan","report"):
         p.error("--fresh applies to plan or report")
     if a.allow_partial and a.action!="improve":
         p.error("--allow-partial applies only to improve")
-    if a.against and a.action!="repair-preview":
-        p.error("--against applies only to repair-preview")
+    if a.against and a.action not in ("repair-preview","repair-apply"):
+        p.error("--against applies only to repair-preview or repair-apply")
+    if a.action=="repair-apply" and not (a.against and a.target and a.confirm):
+        p.error("repair-apply requires --against PREVIEW --target FILE.bib --confirm")
+    if a.action!="repair-apply" and (a.target or a.confirm):
+        p.error("--target and --confirm apply only to repair-apply")
     return a
 
 
@@ -157,7 +165,7 @@ def main():
         if args.action=="record":
             raw = sys.stdin.read() if args.decisions=="-" else Path(args.decisions).read_text(encoding="utf-8-sig")
             payload = json.loads(raw.lstrip("\ufeff"))
-            # SQLite is the only writable store; document paths always read-only.
+            # Scripts only write the ledger; the host applies an approved source patch.
             with closing(sqlite3.connect(args.ledger)) as conn:
                 print(compact_json({"saved":record(conn,project,payload,today,args.ttl),"ledger":str(args.ledger)}))
             return 0
@@ -182,11 +190,20 @@ def main():
         elif args.action=="report":
             rendered = render_html(render_json(project,todo,today))
             print(as_patch(args.patch,rendered) if args.patch else rendered,end="\n" if args.patch else "")
-        elif args.action=="repair-preview":
-            preview = read_preview(todo,prior,project["all_bib_rows"])
-            if args.against and json.loads(args.against.read_text(encoding="utf-8-sig"))!=preview:
+        elif args.action in ("repair-preview","repair-apply"):
+            approved = json.loads(args.against.read_text(encoding="utf-8-sig")) if args.against else None
+            snapshots = {}
+            preview = bind_preview(project,todo,prior,args.ttl,snapshots=snapshots,ledger=args.ledger)
+            if args.action=="repair-apply":
+                print(compact_json(prepare_apply(preview,approved,args.target,snapshots)))
+                return 0
+            # Keep older snapshots usable for comparison only, never for writing.
+            comparable = preview if isinstance(approved,dict) and "binding" in approved else {
+                k:v for k,v in preview.items() if k!="binding"}
+            if args.against and approved!=comparable:
                 raise ValueError("旧预览与当前书目或核验结果不一致；停止使用旧补丁。")
-            print(compact_json(preview))
+            output = compact_json(preview)
+            print(as_patch(args.patch,output) if args.patch else output)
         else:
             code,body,status = improve_delivery(todo,args.kind,args.allow_partial)
             if status:

@@ -1,9 +1,12 @@
 """Build a read-only, byte-bound preview of explicitly verified BibTeX fixes."""
 
 from collections import Counter, defaultdict
-from difflib import unified_diff
+from difflib import SequenceMatcher, unified_diff
 import hashlib
+import json
+from pathlib import Path
 import re
+import stat
 from urllib.parse import urlsplit
 
 from bib_input import BibReader
@@ -155,7 +158,7 @@ def apply_in_memory(text, edits):
     return "".join(out+[text[cursor:]])
 
 
-def read_preview(todo, prior, all_rows=None):
+def read_preview(todo, prior, all_rows=None, *, snapshots=None):
     """Use only reconciled decisions and explicit snapshot-bound field approvals."""
     files, skipped, by_file = [], [], defaultdict(list)
     doi_owners = defaultdict(set)
@@ -234,7 +237,86 @@ def read_preview(todo, prior, all_rows=None):
         lines = unified_diff(text.splitlines(keepends=True),new_text.splitlines(keepends=True),
                              fromfile="a/"+filename,tofile="b/"+filename)
         diff = "".join(s if s.endswith(("\n","\r")) else s+"\n\\ No newline at end of file\n" for s in lines)
+        new_raw = bom+new_text.encode("utf-8")
         files.append({"file":filename,"before_sha256":sha,
-                      "after_sha256":hashlib.sha256(bom+new_text.encode("utf-8")).hexdigest(),
+                      "after_sha256":hashlib.sha256(new_raw).hexdigest(),
                       "changes":changes,"diff":diff})
+        if snapshots is not None:
+            snapshots[path] = (raw,new_raw)
     return {"mode":"repair-preview","written":False,"files":files,"skipped":skipped}
+
+
+def bind_preview(project, todo, prior, ttl, *, snapshots, ledger=None):
+    preview = read_preview(todo,prior,project["all_bib_rows"],snapshots=snapshots)
+    entry_ids = [r["id"] for r,_,_ in todo]
+    evidence = json.dumps([prior.get(key) for key in entry_ids],ensure_ascii=False,sort_keys=True)
+    preview["binding"] = {"schema":1,"source":str(project["source"]),"style_key":project["style_key"],
+                          "scope":project["scope"],"entry_ids":entry_ids,"ttl":ttl,
+                          "bib_snapshots":project["bib_snapshots"],
+                          "ledger":str(ledger.resolve()) if ledger is not None else None,
+                          "evidence_sha256":hashlib.sha256(evidence.encode("utf-8")).hexdigest(),
+                          "targets":[str(path) for path in snapshots]}
+    return preview
+
+
+def update_patch(path, before, after):
+    """Produce a guarded Update File payload, not a filesystem write."""
+    # The host editing tool works linewise. Do not silently change bytes it may normalize.
+    for raw in (before,after):
+        if raw.startswith(b"\xef\xbb\xbf") or b"\r" in raw or not raw.endswith(b"\n"):
+            raise ValueError("仅可应用 UTF-8 无 BOM、LF 且有末尾换行的 .bib；当前仅能预览。")
+    old = before.decode("utf-8").split("\n")[:-1]
+    new = after.decode("utf-8").split("\n")[:-1]
+    header = f"*** Begin Patch\n*** Update File: {path.as_posix()}\n"
+    if any(ord(c)<32 for c in path.as_posix()):
+        raise ValueError("补丁路径含控制字符。")
+    matcher = SequenceMatcher(a=old,b=new,autojunk=False)
+    opcodes = matcher.get_opcodes()
+    indices = [i for i,op in enumerate(opcodes) if op[0]!="equal"]
+    if not indices:
+        raise ValueError("没有可以应用的改动。")
+    first,last = indices[0],indices[-1]
+    start,end = opcodes[first][1],opcodes[last][2]
+    left,right = max(0,start-3),min(len(old),end+3)
+    normal = [line.strip() for line in old]
+    sample = normal[left:right]
+    if not sample or sum(normal[i:i+len(sample)]==sample for i in range(len(old)-len(sample)+1))!=1:
+        raise ValueError("修改位置的上下文不唯一；不要自动应用。")
+    # One contiguous hunk. Only lines inside the verified edits carry +/- markers.
+    hunk = [" "+s for s in old[left:start]]
+    for tag,a,b,c,d in opcodes[first:last+1]:
+        if tag=="equal":
+            hunk.extend(" "+s for s in old[a:b])
+        else:
+            hunk.extend("-"+s for s in old[a:b])
+            hunk.extend("+"+s for s in new[c:d])
+    hunk.extend(" "+s for s in old[end:right])
+    return header+"@@\n"+"\n".join(hunk)+"\n*** End Patch"
+
+
+def prepare_apply(preview, approved, target, snapshots, cwd=None):
+    if not preview.get("binding") or approved!=preview:
+        raise ValueError("已确认预览与当前书目或核验结果不一致；停止使用旧补丁，重新预览并确认。")
+    if len(preview["files"])!=1 or len(snapshots)!=1:
+        raise ValueError("一次只允许应用一份有改动的 .bib；请缩小范围后重新预览。")
+    if not preview["binding"].get("ledger"):
+        raise ValueError("确认应用需要绑定原证据台账。")
+    source,(before,after) = next(iter(snapshots.items()))
+    directory = (cwd or Path.cwd()).resolve()
+    target = directory/target if not target.is_absolute() else target
+    if target!=source or target.resolve(strict=True)!=source or source.suffix.lower()!=".bib":
+        raise ValueError("显式指定的目标不是预览绑定的 .bib 文件。")
+    if not source.is_relative_to(directory):
+        raise ValueError("目标不在当前工作目录内，请从论文项目目录运行。")
+    info = source.lstat()
+    if (not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or
+        getattr(info,"st_file_attributes",0) & getattr(stat,"FILE_ATTRIBUTE_REPARSE_POINT",0)):
+        raise ValueError("目标必须是普通独立文件；不应用到符号链接、重解析点或硬链接。")
+    patch = update_patch(source.relative_to(directory),before,after)
+    for file,expected in preview["binding"]["bib_snapshots"].items():
+        if hashlib.sha256(Path(file).read_bytes()).hexdigest()!=expected:
+            raise ValueError("生成补丁期间源文件已变化；请重新预览。")
+    return {"mode":"repair-apply","written":False,"target":str(source),
+            "before_sha256":preview["files"][0]["before_sha256"],
+            "after_sha256":preview["files"][0]["after_sha256"],
+            "patch":patch}

@@ -1,6 +1,7 @@
 """Offline end-to-end preview regressions; no manuscript or bibliography writes."""
 
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
+from copy import deepcopy
 from datetime import date, timedelta
 import hashlib
 from io import StringIO
@@ -12,7 +13,7 @@ import unittest
 from unittest.mock import patch
 
 from bib_input import BibReader
-from bib_repair import apply_in_memory, plan_fields, read_preview
+from bib_repair import apply_in_memory, bind_preview, plan_fields, prepare_apply, read_preview, update_patch
 from evidence_ledger import record, reconcile, saved
 from project_input import load_project
 import reference_review
@@ -121,7 +122,6 @@ class RepairPreviewTests(unittest.TestCase):
         self.assertIn("已入库",out["skipped"][0]["reason"])
 
     def test_cli_against_rejects_comment_change_without_writing(self):
-        from copy import deepcopy
         self.store(self.d("fix-pages",{"pages":"15--20"}))
         before = FIXTURE.read_bytes()
         prior = saved(self.db,self.p)
@@ -144,8 +144,105 @@ class RepairPreviewTests(unittest.TestCase):
                 self.assertIn("停止使用旧补丁",stderr.getvalue())
                 self.assertEqual(stdout.getvalue(),"")
             else:
-                self.assertEqual(json.loads(stdout.getvalue()),payload)
+                regenerated = json.loads(stdout.getvalue())
+                self.assertIn("binding",regenerated)
+                self.assertEqual({k:v for k,v in regenerated.items() if k!="binding"},payload)
         self.assertEqual(FIXTURE.read_bytes(),before)
+
+    def bound(self, project=None, *, today=TODAY, ledger=Path("ledger.sqlite")):
+        project = project or self.p
+        prior = saved(self.db,project)
+        snapshots = {}
+        out = bind_preview(project,reconcile(project,prior,today),prior,30,
+                           snapshots=snapshots,ledger=ledger)
+        return out,snapshots
+
+    def test_apply_hands_off_one_patch_and_does_not_write(self):
+        self.store(self.d("fix-pages",{"pages":"15--20"}), self.d("keep-key",{"pages":"45--50"}))
+        before = FIXTURE.read_bytes()
+        preview,snapshots = self.bound()
+        result = prepare_apply(preview,deepcopy(preview),FIXTURE.resolve(),snapshots)
+        self.assertFalse(result["written"])
+        self.assertEqual(result["patch"].count("\n*** Update File:"),1)
+        self.assertEqual(result["patch"].count("\n@@\n"),1)
+        self.assertIn("+  pages = {15--20}, % Keep the original inline comment.",result["patch"])
+        self.assertIn("+  pages = {45--50}",result["patch"])
+        self.assertEqual(FIXTURE.read_bytes(),before)
+
+    def test_apply_rejects_modified_preview_target_and_evidence(self):
+        self.store(self.d("fix-pages",{"pages":"15--20"}))
+        approved,snapshots = self.bound()
+        target = FIXTURE.resolve()
+        forged = deepcopy(approved)
+        forged["files"][0]["diff"] += "\nchanged"
+        with self.assertRaisesRegex(ValueError,"不一致"):
+            prepare_apply(approved,forged,target,snapshots)
+        with self.assertRaisesRegex(ValueError,"目标"):
+            prepare_apply(approved,approved,target.with_name("other.bib"),snapshots)
+        latest,latest_snapshots = self.bound(ledger=Path("another.sqlite"))
+        with self.assertRaisesRegex(ValueError,"不一致"):
+            prepare_apply(latest,approved,target,latest_snapshots)
+        self.store(self.d("fix-pages",{"pages":"15--20"}) | {"identity":"New evidence wording"})
+        latest,latest_snapshots = self.bound()
+        self.assertEqual(latest["files"],approved["files"])
+        with self.assertRaisesRegex(ValueError,"不一致"):
+            prepare_apply(latest,approved,target,latest_snapshots)
+        latest,latest_snapshots = self.bound(today=TODAY+timedelta(days=30))
+        with self.assertRaisesRegex(ValueError,"不一致"):
+            prepare_apply(latest,approved,target,latest_snapshots)
+
+    def test_apply_rejects_multi_file_and_last_minute_change(self):
+        self.store(self.d("fix-pages",{"pages":"15--20"}))
+        approved,snapshots = self.bound()
+        target = FIXTURE.resolve()
+        with self.assertRaisesRegex(ValueError,"一次只允许"):
+            prepare_apply(approved,approved,target,snapshots | {target.with_name("other.bib"):(b"",b"")})
+        real = Path.read_bytes
+        def changed(path):
+            raw = real(path)
+            return raw+b"% concurrent edit\n" if path==target else raw
+        with patch.object(Path,"read_bytes",changed):
+            with self.assertRaisesRegex(ValueError,"源文件已变化"):
+                prepare_apply(approved,approved,target,snapshots)
+
+    def test_apply_guard_rejects_unconfirmed_cli_arguments(self):
+        for args in ([], ["--against","preview.json"], ["--against","preview.json","--target","one.bib"]):
+            with self.subTest(args=args):
+                with (patch.object(sys,"argv",["reference_review.py","repair-apply",*args]),
+                      redirect_stderr(StringIO()), self.assertRaises(SystemExit) as error):
+                    reference_review.parse_args()
+                self.assertEqual(error.exception.code,2)
+
+    def test_cli_emits_regenerated_patch_only_for_confirmed_snapshot(self):
+        self.store(self.d("fix-pages",{"pages":"15--20"}))
+        ledger = Path("ledger.sqlite")
+        old,_ = self.bound(ledger=ledger)
+        prior = saved(self.db,self.p)
+        target = FIXTURE.resolve()
+        args = ["reference_review.py","repair-apply","--bib",str(target),"--ledger",str(ledger),
+                "--against","preview.json","--target",str(target),"--confirm"]
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(sys,"argv",args))
+            stack.enter_context(patch.object(reference_review,"saved",return_value=prior))
+            clock = stack.enter_context(patch.object(reference_review,"date",wraps=date))
+            clock.today.return_value = TODAY
+            read_preview_file = stack.enter_context(patch.object(Path,"read_text",return_value=json.dumps(old)))
+            for expected in (0,2):
+                if expected:
+                    read_preview_file.return_value = json.dumps({k:v for k,v in old.items() if k!="binding"})
+                stdout,stderr = StringIO(),StringIO()
+                with redirect_stdout(stdout), redirect_stderr(stderr):
+                    self.assertEqual(reference_review.main(),expected,stderr.getvalue())
+                if expected:
+                    self.assertFalse(stdout.getvalue())
+                else:
+                    self.assertIn("*** Update File:",json.loads(stdout.getvalue())["patch"])
+
+    def test_patch_refuses_encoding_or_newline_normalization(self):
+        for before in (b"\xef\xbb\xbfold\n",b"old\r\n",b"old"):
+            with self.subTest(before=before):
+                with self.assertRaisesRegex(ValueError,"当前仅能预览"):
+                    update_patch(Path("file.bib"),before,b"new\n")
 
     def test_plain_literal_edits_and_insertion_preserve_crlf_and_quotes(self):
         text = '@article(k,\r\n  title = "Old {A}", % note\r\n  year = 2023\r\n)\r\n'
