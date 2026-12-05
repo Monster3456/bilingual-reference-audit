@@ -219,7 +219,7 @@ class AuditFlow(unittest.TestCase):
         payload=render_json(p,reconcile(p,{},NOW),NOW)
         payload["title"]="检测 </script> & 文献"
         result=render_html(payload)
-        self.assertNotIn("radar-print", result)
+        self.assertNotIn("demo-cn-article", result)
         self.assertNotIn("</script> &", result)
         self.assertEqual(json.loads(DATA.search(result)[0].split(">",1)[1].rsplit("</script>",1)[0]),payload)
         self.assertTrue(as_patch("fictional-unique-report.html",result).startswith("*** Begin Patch\n"))

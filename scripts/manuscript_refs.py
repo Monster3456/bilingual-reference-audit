@@ -12,6 +12,7 @@ import unicodedata
 
 from evidence_ledger import validate_row
 from reference_review import as_patch, compact_json, render_html
+from review_style import add_style_options, selected_style
 
 
 HEADING = re.compile(r"(?:[0-9]+[.、]?\s+)?(?:references|bibliography|works cited|参\s*考\s*文\s*献)",re.I)
@@ -231,14 +232,14 @@ def main():
     p.add_argument("input",type=Path)
     p.add_argument("--count",type=int,help="目视确认的书目总数；同时逐条检查过边界")
     p.add_argument("--columns",choices=("auto","1","2"),default="auto")
-    p.add_argument("--style",default="",help="用户或项目指定的目标样式（含版次）")
+    add_style_options(p)
     p.add_argument("--decisions",type=Path,help="report：逐条正式取证后的 JSON")
     p.add_argument("--patch",help="report：输出供 apply_patch 使用的新文件补丁")
     a = p.parse_args()
     if (a.count is not None and a.count < 1) or (a.action=="plan" and (a.decisions or a.patch)):
         p.error("count 须为正整数；decisions、patch 仅用于 report。")
     try:
-        data = plan(a.input,a.style.strip(),a.count,a.columns)
+        data = plan(a.input,selected_style(a) or "",a.count,a.columns)
         if a.action=="plan":
             print(compact_json(data))
         else:

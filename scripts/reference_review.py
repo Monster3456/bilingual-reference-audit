@@ -13,6 +13,7 @@ import sys
 from bib_repair import bind_preview, prepare_apply
 from evidence_ledger import TTL_DAYS, queue_item, record, reconcile, saved, summary
 from project_input import load_project
+from review_style import add_style_options, selected_style
 
 
 TEMPLATE = Path(__file__).resolve().parents[1]/"assets"/"audit-report.html"
@@ -123,7 +124,7 @@ def parse_args():
     p.add_argument("--bbl",type=Path)
     p.add_argument("--scope",choices=("all","cited"),default="all")
     p.add_argument("--key",action="append",default=[])
-    p.add_argument("--style",help="explicit target style when different or not detectable")
+    add_style_options(p)
     p.add_argument("--ledger",type=Path,default=Path(".reference-audit.sqlite"))
     p.add_argument("--fresh",action="store_true",help="force a new fact check; used by plan/report")
     p.add_argument("--ttl",type=int,default=TTL_DAYS)
@@ -161,7 +162,8 @@ def main():
     try:
         today = date.today()
         project = load_project(project=(args.project or Path.cwd()) if args.bib is None else None,
-                               bib=args.bib,bbl=args.bbl,scope=args.scope,requested=args.key,style=args.style)
+                               bib=args.bib,bbl=args.bbl,scope=args.scope,requested=args.key,
+                               style=selected_style(args))
         if args.action=="record":
             raw = sys.stdin.read() if args.decisions=="-" else Path(args.decisions).read_text(encoding="utf-8-sig")
             payload = json.loads(raw.lstrip("\ufeff"))

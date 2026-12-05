@@ -1,48 +1,44 @@
 # Bilingual Reference Audit · 中英文参考文献核查
 
-用于撰写、核查和修订中英文参考文献。支持文献题名、DOI、出版链接以及 PDF、LaTeX 和 BibTeX 文件。**生成引文时返回可粘贴的条目；核查已有书目时交付 HTML 报告。默认不修改原文件。**
+写完论文后，你可能想确认两件事：**文末的参考文献是不是真的查得到，写法又是否规范？** `bilingual-reference-audit` 就是用来做这一步的。把论文 PDF、LaTeX 主稿、`.bib` 文件或粘贴的参考文献交给它，它会逐条核查，并把需要处理的问题汇总到一份 HTML 报告里。**原稿不会被修改。**
 
 ## 快速开始
 
-完成[安装](#安装)后，在助手的**对话框**中发送以下请求。无需记忆固定指令；说明**要做什么、处理哪份材料、按什么规范、需要什么结果**即可。
+完成[安装](#安装)后，在助手的对话框里附上论文或书目，然后告诉它这是**中文毕业设计**还是**英文论文**。不用先找学校的格式文件，也不必知道标准编号。
 
-### 示例一：根据 DOI 生成一条参考文献
-
-```text
-请使用 bilingual-reference-audit 核验 DOI 10.1109/TCOMM.2024.3490492。
-请按 IEEE 通用格式生成一条可粘贴到 Word 的参考文献，附核验来源，不添加文献编号。
-```
-
-**输出示例**
-
-> J. Xu and B. Clerckx, “Max-min fairness and PHY-layer design of uplink MIMO rate-splitting multiple access with finite blocklength,” *IEEE Trans. Commun.*, vol. 73, no. 5, pp. 3671–3682, May 2025, doi: 10.1109/TCOMM.2024.3490492.
-
-核验来源：[IEEE 正式刊期目录，第 12 页](https://www.comsoc.org/system/files/2025-06/Publications_Contents_Digest_2025_May.pdf#page=12) · [Crossref DOI 登记](https://api.crossref.org/works/10.1109/TCOMM.2024.3490492)。
-
-### 示例二：核查论文已有的参考文献
-
-将需要核查的文件和格式指南提供给助手，再发送以下请求：
+### 中文毕业设计
 
 ```text
-请使用 bilingual-reference-audit，按随附的学校学位论文指南核查 reference.bib。
-请检查格式、文献是否可查、DOI 是否指向该文献，以及作者、题名和出版信息是否正确。
-请提供带核验来源的 HTML 报告，不修改原文件。
+这是我的中文毕业设计。请用 bilingual-reference-audit 核查附件文末的参考文献，
+看看每条文献能不能查到、作者和出版信息有没有写错、格式是否规范。
+请保留原编号，给我一份带来源的 HTML 报告，不改论文。
 ```
 
-**输出：** 一份 HTML 核查报告，可按「可用」「须更正」「待确认」筛选。查不到可靠来源的条目会标为待确认，不会仅因 DOI 能打开就判为正确。查看 [HTML 报告演示](assets/audit-report.html)时，请下载文件并在浏览器打开；其中的输入字段仅供演示。
+没有另行指定时，按 **GB/T 7714—2025 顺序编码制**核查。不论条目本身是中文还是英文，都是按这份中文稿采用的规则检查。
 
-### 选择任务
+### 英文写作
 
-| 你的目标 | 需要提供 | 收到的结果 |
-|---|---|---|
-| 引用一篇文献 | 题名、DOI、出版链接或待引用的 PDF；目标样式 | 一条参考文献，可选文本、BibTeX 或手写 LaTeX |
-| 核查已有参考文献 | `.bib`、LaTeX、含参考文献的 PDF 或粘贴的条目；对应格式指南 | 一份 HTML 报告，不改原稿 |
-| 为 LaTeX 书目准备条目 | DOI 或出版链接；主文件或正在使用的 `.bib` | 已有正确的同版条目就返回原引用键；未收录则提供新增条目 |
-| 修订已核查的 `.bib` | 目标文件和已核查的范围 | 新旧字段、依据和修订预览；确认后才写回 |
+```text
+这是我的英文论文。请用 bilingual-reference-audit 核查文末的 References。
+重点看看 DOI 有没有指错、作者和卷期页码是否准确，以及参考文献格式是否统一。
+请保留原编号，给我一份带来源的 HTML 报告，不改论文。
+```
 
-**PDF 的两种用法：**「生成附件论文的参考文献条目」是引用附件这篇作品；「核查附件文末的参考文献」是检查附件已经引用的其他作品。
+没有另行指定时，按 **IEEE 通用参考文献格式**核查，并在报告里注明。两种默认口径都用于常规检查，不代表某所学校或某家期刊的验收结论。如果你已经明确要按专用规则核查，可以直接说明。标准出处见[格式依据](references/styles.md)。
 
-更多可直接复制的请求与输出见[使用示例](docs/usage.md)；期刊、会议、专著、标准、数据集等的成品格式见 [IEEE 与哈工大理工类范例](references/ieee-hit-examples.md)和[其他样式范例](references/examples.md)。
+## 报告里会看到什么
+
+| 检查项 | 报告回答的问题 |
+|---|---|
+| 文献与 DOI | 是否有可追溯的正式出处？DOI 是不是指向同一篇、同一版本？没有 DOI 的文献若能从正式出处确认，也可以核实。 |
+| 书目信息 | 作者和署名顺序、题名、发表年份、卷期、页码或文章号是否和正式出处一致？错在哪里，应该改成什么？ |
+| 参考文献格式 | 按本次选用的标准，字段顺序、作者写法、标点、文献类型标识等是否正确？ |
+
+例如，一篇论文确实存在，但条目漏了标准要求的文献类型标识：报告会写「**文献已证实、书目信息一致、格式须改**」，不会把它当成假文献。DOI 能打开、却指向另一篇作品，则会单独标作冲突。只是一时查不到正式出处时，标「待确认」，不下「虚构」的结论。
+
+[查看 HTML 报告演示](assets/audit-report.html)（下载后用浏览器打开）。报告中可以筛选「可用」「须更正」「待确认」，也能展开核验来源。报告只核查文末书目，不默认判断正文论点是否得到引文支持；只给 `.bib` 时也不会假装看到了成稿的斜体、标点或编号。
+
+如果你不是要检查已有书目，而是**想引用一篇新文献**，也可以发题名、DOI 或该篇 PDF，说明想要 Word 文本还是 LaTeX 条目。详见[使用指南](docs/usage.md)和[各类文献的格式范例](references/examples.md)。
 
 ## 安装
 
@@ -96,15 +92,9 @@ git clone https://github.com/Monster3456/bilingual-reference-audit.git .agents/s
 
 也可下载仓库 ZIP，把解压后的**整个文件夹**放到对应位置并重命名为 `bilingual-reference-audit`。确认目录根部直接包含 [SKILL.md](SKILL.md)、`assets/`、`references/` 和 `scripts/`，不要只复制 `SKILL.md`。
 
-## 使用说明
+## 怎么调用
 
-### 调用与格式依据
-
-在客户端中发送[快速开始](#快速开始)中的请求即可。在 **Claude Code** 中也可以用 `/bilingual-reference-audit`，在 **Codex** 中可以用 `$bilingual-reference-audit`，然后说明任务。这些调用方式用于对话，不是终端命令。
-
-- **投稿或学位论文：** 优先提供投稿刊会的作者指南、学校当届规范或实际使用的模板。中文或英文是文献的语言，不代表应采用哪一种格式。没有足够依据时会请你确认，不会默认生成两套格式。
-- **LaTeX：** 使用 `.bib` 的项目，需要的是 BibTeX 条目和 `\cite{…}`；只有书目直接写在 `.tex` 的 `thebibliography` 环境中时，才通常需要 `\bibitem`。
-- **核验：** 以正式出版或发布记录为依据；文献有 DOI 时，再核对该 DOI 是否对应同一作品和版本。查不到或存在冲突时会说明原因，不用其他版本的 DOI 补齐。
+在客户端发送[快速开始](#快速开始)里的话即可。**Claude Code** 支持在对话中使用 `/bilingual-reference-audit`，**Codex** 使用 `$bilingual-reference-audit`。这些是对话入口，不是在终端里运行的命令。
 
 ### 运行要求
 
@@ -117,7 +107,7 @@ git clone https://github.com/Monster3456/bilingual-reference-audit.git .agents/s
 ```text
 <PY> -m pip install pymupdf
 <PY> scripts/find_title.py "On Nonlinear Fractional Programming"
-<PY> scripts/manuscript_refs.py plan paper.pdf --style IEEE
-<PY> scripts/reference_review.py plan --bib references.bib --style IEEE --ledger evidence.sqlite
+<PY> scripts/manuscript_refs.py plan paper.pdf --profile en-paper
+<PY> scripts/reference_review.py plan --bib references.bib --profile zh-thesis --ledger evidence.sqlite
 <PY> -m unittest discover -s scripts -p "test_*.py" -q
 ```

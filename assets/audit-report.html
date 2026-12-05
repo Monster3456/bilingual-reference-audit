@@ -44,45 +44,47 @@ a{color:var(--brand);text-underline-offset:.14em}a:focus,input:focus,select:focu
 <script type="application/json" id="audit-data">
 {
   "example": true,
-  "title": "参考文献核查演示",
-  "scope": "3 条教学输入；用于演示报表结构，不是用户文稿的核查结果",
-  "standard": "样例采用 GB/T 7714—2025；具体项目以学校、期刊或任务所选版本为准",
-  "date": "2026-12-04",
+  "title": "中文毕业设计 · 参考文献核查演示",
+  "scope": "文末参考文献 · 3 条教学输入",
+  "standard": "中文毕业设计｜GB/T 7714—2025（顺序编码；通用核查）",
   "expected": 3,
-  "limits": ["真实公开资料，输入字段作教学演示。未检查全文引证关系，不改任何论文源文件。"],
+  "limits": ["使用真实公开文献，个别错误为演示而设置。格式结论只对应通用国标，不代表学校验收。", "只查文末条目，不检查正文引证关系。"],
   "rows": [
     {
-      "id": "radar-print", "number": "1",
-      "entry": "雷达对海探测试验与目标特性数据获取——海上目标多源观测数据集",
+      "id": "demo-cn-article", "number": "1",
+      "entry": "量子信息科技的发展现状与展望",
+      "input_text": "潘建伟. 量子信息科技的发展现状与展望[J]. 物理学报, 2024, 73(1): 010301.",
       "facts": "已核验·DOI", "style": "符合",
-      "identity": "印刷期刊版 · 10.12000/JR25001", "priority": 4,
+      "identity": "物理学报正式刊期版 · 10.7498/aps.73.20231795", "priority": 4,
       "checks": [],
       "sources": [
-        {"kind": "正式来源", "label": "《雷达学报（中英文）》正式文章页", "url": "https://radars.ac.cn/article/doi/10.12000/JR25001", "where": "原署名、官方引用、14(3):754–780"},
-        {"kind": "注册记录", "label": "DOI Foundation 路由", "url": "https://doi.org/doiRA/10.12000/JR25001", "where": "ISTIC；注册机构路由本身不证明作者"}
+        {"kind": "正式来源", "label": "《物理学报》正式文章页", "url": "https://wulixb.iphy.ac.cn/article/doi/10.7498/aps.73.20231795", "where": "原署名和题名；73(1)；010301 是文章号"},
+        {"kind": "注册记录", "label": "Crossref 精确 DOI 登记", "url": "https://api.crossref.org/works/10.7498/aps.73.20231795", "where": "与原刊对应；有机构误入作者列表，署名以原刊为准"}
       ]
     },
     {
-      "id": "achiam-demo", "number": "2", "entry": "Constrained Policy Optimization（演示输入漏页码）",
-      "facts": "须更正", "style": "未审", "identity": "ICML 2017 会议论文集版；未查得该版 DOI", "priority": 1,
+      "id": "demo-cn-format", "number": "2", "entry": "Constrained policy optimization",
+      "input_text": "Achiam J, Held D, Tamar A, et al. Constrained policy optimization//Precup D, Teh Y W. Proceedings of the 34th International Conference on Machine Learning. PMLR, 2017: 22-31. https://proceedings.mlr.press/v70/achiam17a.html.",
+      "facts": "已核验·非DOI", "style": "须改", "identity": "ICML 2017 正式会议录论文；未查得该版 DOI", "priority": 1,
       "checks": [
-        {"field": "定位", "input": "缺页码", "evidence": "PMLR 70:22–31", "action": "补会议录页码；不借用预印本 DOI。"}
+        {"group": "样式", "field": "文献类型和载体标识", "input": "题名后直接写 //", "evidence": "题名后写 [C/OL]//", "action": "按在线会议录析出文献著录，保留原有访问链接。"}
       ],
-      "output_checked": true, "outputs": {
-        "bibtex": "@inproceedings{achiam-demo,\n  author = {Achiam, Joshua and Held, David and Tamar, Aviv and Abbeel, Pieter},\n  title = {Constrained Policy Optimization},\n  booktitle = {Proceedings of the 34th International Conference on Machine Learning},\n  publisher = {PMLR},\n  year = {2017},\n  pages = {22--31}\n}"
-      },
       "sources": [
-        {"kind": "正式来源", "label": "PMLR 正式论文集", "url": "https://proceedings.mlr.press/v70/achiam17a.html", "where": "Cite this Paper／PMLR 70"}
+        {"kind": "正式来源", "label": "PMLR 正式论文集", "url": "https://proceedings.mlr.press/v70/achiam17a.html", "where": "作者、题名、卷名与 22–31 页"},
+        {"kind": "格式依据", "label": "GB/T 7714—2025 全文（高校转载）", "url": "https://yjs.sbs.edu.cn/docs/2026-03/02e54eca1c234744accb1fd2e3864542.pdf", "where": "专著中的析出文献；会议录文献类型标识"}
       ]
     },
     {
-      "id": "xu-version-demo", "number": "3", "entry": "A Lyapunov Drift-Plus-Penalty Method Tailored for Reinforcement Learning with Queue Stability",
-      "facts": "需选版", "style": "未定", "identity": "arXiv:2506.04291 · v1/v2 未选", "priority": 0,
+      "id": "demo-cn-doi-conflict", "number": "3", "entry": "Rate-splitting multiple access for downlink communication systems: bridging, generalizing, and outperforming SDMA and NOMA",
+      "input_text": "Mao Y, Clerckx B, Li V O K. Rate-splitting multiple access for downlink communication systems: bridging, generalizing, and outperforming SDMA and NOMA[J]. EURASIP Journal on Wireless Communications and Networking, 2018, 2018: 133. DOI: 10.1109/TCOMM.2024.3490492.",
+      "facts": "冲突", "style": "未审", "identity": "题名可定位；原 DOI 指向另一篇论文", "priority": 0,
       "checks": [
-        {"field": "版本", "input": "2025 年 + 无版本号链接", "evidence": "v1: 2025-06-04；v2: 2026-08-13", "action": "按正文实际使用的版本固定 URL、版本号和日期。"}
+        {"group": "身份", "field": "DOI", "input": "10.1109/TCOMM.2024.3490492", "evidence": "按条目题名查到 Springer 正式版 DOI 10.1186/s13638-018-1104-7；原 DOI 对应 Xu 与 Clerckx 的另一篇论文", "action": "确认正文想引用哪一篇后再改，不能直接替换。"}
       ],
       "sources": [
-        {"kind": "正式来源", "label": "arXiv 存档记录", "url": "https://arxiv.org/abs/2506.04291", "where": "Submission history"}
+        {"kind": "正式来源", "label": "Springer 正式文章", "url": "https://link.springer.com/article/10.1186/s13638-018-1104-7", "where": "条目题名、作者与文章号 133"},
+        {"kind": "注册记录", "label": "原填 DOI 的 Crossref 登记", "url": "https://api.crossref.org/works/10.1109/TCOMM.2024.3490492", "where": "指向不同作者和题名"},
+        {"kind": "注册记录", "label": "条目题名对应 DOI 的 Crossref 登记", "url": "https://api.crossref.org/works/10.1186/s13638-018-1104-7", "where": "与 Springer 正式记录对应"}
       ]
     }
   ]
